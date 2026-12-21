@@ -164,6 +164,15 @@ h1,h2,h3{margin:.2em 0}
 .modal h3{font-size:21px}
 .modal .row-btns{margin-top:14px}
 
+.scene.day{background:linear-gradient(180deg,#bae6fd 0,#e0f2fe 62%,#bbf7d0 62.2%,#86efac 100%)}
+.morse-big{font-size:42px;font-weight:900;line-height:1.1;color:var(--ink)}
+.morse-code{font-size:27px;font-weight:800;letter-spacing:3px;color:var(--green-dark);direction:ltr;unicode-bidi:isolate}
+.morse-display{text-align:center;background:#fff;border:2px solid var(--border);border-radius:16px;padding:16px 10px;margin:12px 0}
+.morse-display .morse-code{font-size:38px}
+.morse-display .morse-big{font-size:56px}
+.listen-btn{margin-top:10px}
+.learn-card .listen-btn{width:auto;display:inline-block;padding:9px 16px;font-size:14px;min-height:44px}
+
 @media (max-width:380px){
   .question{font-size:19px}
   .node{width:66px;height:66px;font-size:28px}

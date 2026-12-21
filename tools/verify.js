@@ -69,16 +69,57 @@ sections.forEach((s) => {
 if (totalAr !== 300) fail(`expected 300 Arabic questions, got ${totalAr}`);
 if (totalEn !== 300) fail(`expected 300 English questions, got ${totalEn}`);
 
-if (activities.length !== 6) fail(`expected 6 activities, got ${activities.length}`);
-const fire = activities.find((a) => a.id === "fire");
-if (!fire || fire.steps.length !== 8) fail("fire activity must have 8 steps");
+if (activities.length !== 9) fail(`expected 9 activities, got ${activities.length}`);
+["fire", "knots", "compass", "packing", "firstaid", "trail", "tent", "morse", "flag"].forEach((id) => {
+  const a = activities.find((x) => x.id === id);
+  if (!a) fail(`missing activity ${id}`);
+  else if (!a.name || !a.name.ar || !a.name.en) fail(`${id}: missing bilingual name`);
+});
+function checkSteps(id, expected) {
+  const a = activities.find((x) => x.id === id);
+  if (!a || !Array.isArray(a.steps) || a.steps.length !== expected) {
+    fail(`${id} activity must have ${expected} steps, got ${a && a.steps && a.steps.length}`);
+    return;
+  }
+  a.steps.forEach((s, i) => {
+    if (!s.text || !s.text.ar || !s.text.en) fail(`${id} step ${i}: missing bilingual text`);
+    if (!s.why || !s.why.ar || !s.why.en) fail(`${id} step ${i}: missing bilingual why`);
+  });
+}
+checkSteps("fire", 8);
+checkSteps("tent", 8);
+checkSteps("flag", 6);
+const MORSE = { S: "...", O: "---", A: ".-", B: "-...", C: "-.-.", D: "-..",
+  E: ".", T: "-", M: "--", R: ".-.", K: "-.-" };
+const morse = activities.find((a) => a.id === "morse");
+if (!morse || !Array.isArray(morse.letters)) fail("morse activity needs a letters table");
+else {
+  Object.keys(MORSE).forEach((letter) => {
+    const entry = morse.letters.find((x) => x.letter === letter);
+    if (!entry) fail(`morse: missing letter ${letter}`);
+    else if (entry.code !== MORSE[letter])
+      fail(`morse: ${letter} must be ${MORSE[letter]}, got ${entry.code}`);
+  });
+  const codes = morse.letters.map((x) => x.code);
+  if (new Set(codes).size !== codes.length) fail("morse: duplicate codes in letters table");
+  if (!morse.sos || morse.sos.letter !== "SOS" || morse.sos.code !== "... --- ...")
+    fail("morse: SOS must be ... --- ...");
+  if (!morse.sos || !morse.sos.note || !morse.sos.note.ar || !morse.sos.note.en)
+    fail("morse: SOS needs a bilingual note");
+}
 const compass = activities.find((a) => a.id === "compass");
 if (!compass || compass.directions.length !== 8) fail("compass activity must have 8 directions");
-["knots", "firstaid", "trail"].forEach((id) => {
+["knots", "firstaid", "trail", "flag"].forEach((id) => {
   const a = activities.find((x) => x.id === id);
   if (!a || !a.quiz || a.quiz.length < 6) fail(`${id} activity needs a quiz of at least 6`);
   (a && a.quiz || []).forEach((q, i) => {
     if (!q.why || !q.why.ar || !q.why.en) fail(`${id} quiz ${i}: missing bilingual why`);
+    if (!q.q || !q.q.ar || !q.q.en) fail(`${id} quiz ${i}: missing bilingual question`);
+    if (!q.options || !q.options.ar || !q.options.en ||
+        q.options.ar.length !== q.options.en.length)
+      fail(`${id} quiz ${i}: bilingual options missing or mismatched`);
+    else if (typeof q.correct !== "number" || q.correct < 0 || q.correct >= q.options.ar.length)
+      fail(`${id} quiz ${i}: invalid correct index ${q.correct}`);
   });
 });
 console.log(`activities: ${activities.length} (${activities.map((a) => a.id).join(", ")})`);

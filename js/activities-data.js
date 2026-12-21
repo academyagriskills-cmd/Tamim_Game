@@ -1,4 +1,4 @@
-/* Data for the 6 interactive scout activities. All text bilingual (ar/en),
+/* Data for the 9 interactive scout activities. All text bilingual (ar/en),
    every mistake explanation is a one-line «لماذا؟» / "Why?" card. */
 window.ACTIVITIES = [
   {
@@ -149,6 +149,80 @@ window.ACTIVITIES = [
       { q: { ar: "بعد انتهاء الرحلة، ماذا نفعل بعلامات الحجارة والعصي؟", en: "After the trail ends, what do we do with stone and stick signs?" },
         options: { ar: ["نتركها كما هي دائماً", "نزيلها ونعيد الطبيعة كما كانت", "نضيف إليها حجارة أكثر", "نصورها فقط"], en: ["Always leave them as they are", "Remove them and restore nature as it was", "Add more stones to them", "Only photograph them"] }, correct: 1,
         why: { ar: "الكشاف يترك المكان أنظف مما وجده، فلا يترك أثراً خلفه.", en: "A scout leaves a place cleaner than he found it, leaving no trace behind." } }
+    ]
+  },
+  {
+    id: "tent", icon: "⛺",
+    name: { ar: "نصب الخيمة", en: "Pitching a Tent" },
+    steps: [
+      { text: { ar: "اختر أرضاً مستوية جافة بعيدة عن الأغصان الميتة ومجاري الماء والنار", en: "Choose flat, dry ground away from dead branches, water channels and fire" },
+        why: { ar: "الأرض المستوية الجافة مريحة للنوم، والبعد عن المخاطر يحمي الخيمة ومن فيها.", en: "Flat dry ground is comfortable to sleep on, and distance from hazards protects the tent and everyone in it." } },
+      { text: { ar: "نظّف المكان من الحجارة والأغصان الحادة وافحص الأرض جيداً", en: "Clear the spot of stones and sharp sticks and check the ground carefully" },
+        why: { ar: "حجر حاد واحد قد يثقب أرضية الخيمة ويؤلم ظهرك طوال الليل.", en: "One sharp stone can puncture the tent floor and hurt your back all night." } },
+      { text: { ar: "افرش بساط الأرضية ثم جسم الخيمة مسطحاً، واجعل الباب بعيداً عن اتجاه الريح", en: "Lay the groundsheet, then spread the tent body flat with the door away from the wind" },
+        why: { ar: "بساط الأرضية يحمي الخيمة من الرطوبة، والباب بعيداً عن الريح يمنع دخول المطر والغبار.", en: "The groundsheet protects against damp, and a door away from the wind keeps out rain and dust." } },
+      { text: { ar: "ركّب الأعمدة ومرّرها في أكمام الخيمة أو مشابكها دون قوة زائدة", en: "Assemble the poles and thread them through the tent sleeves or clips without forcing" },
+        why: { ar: "القوة الزائدة قد تكسر العمود أو تمزق القماش، أما التمرير الهادئ فيحافظ عليهما.", en: "Forcing can snap a pole or tear the fabric, while gentle threading protects both." } },
+      { text: { ar: "ارفع الخيمة مع زميل وثبّت أطراف الأعمدة في حلقاتها", en: "Raise the tent with a partner and seat the pole ends in their eyelets" },
+        why: { ar: "الرفع مع زميل يوزع الشد بالتساوي فلا ينحني عمود أو يتمزق قماش.", en: "Raising it with a partner shares the tension evenly, so no pole bends or fabric tears." } },
+      { text: { ar: "ثبّت الزوايا أولاً بأوتاد مائلة 45 درجة إلى الخارج بعيداً عن الخيمة", en: "Peg the corners first, with pegs angled at 45° outward, away from the tent" },
+        why: { ar: "الوتد المائل إلى الخارج يمسك التربة بقوة أكبر ولا ينخلع مع الشد.", en: "A peg angled outward grips the soil more strongly and does not pull out under tension." } },
+      { text: { ar: "اربط حبال الشد وشدّها بالتساوي دون إفراط، واجعل كل وتد على خط حبله", en: "Attach the guy ropes and tension them evenly without over-tightening, each peg in line with its rope" },
+        why: { ar: "الشد المتساوي يثبّت الخيمة ضد الريح، والإفراط فيه قد يمزق القماش أو يخلع الأوتاد.", en: "Even tension holds the tent against wind, while over-tightening can tear fabric or pull pegs out." } },
+      { text: { ar: "افحص الثبات والتهوية والسحّابات، ورتّب أغراضك، ولا تشعل أي نار داخل الخيمة أبداً", en: "Check stability, ventilation and zips, tidy your gear, and never light any flame inside the tent" },
+        why: { ar: "التهوية تمنع تكاثف الرطوبة، وأي لهب داخل الخيمة خطر حريق واختناق.", en: "Ventilation prevents condensation, and any flame inside a tent is a fire and suffocation hazard." } }
+    ]
+  },
+  {
+    id: "morse", icon: "📡",
+    name: { ar: "شفرة مورس", en: "Morse Code" },
+    letters: [
+      { letter: "S", code: "..." }, { letter: "O", code: "---" },
+      { letter: "A", code: ".-" }, { letter: "B", code: "-..." },
+      { letter: "C", code: "-.-." }, { letter: "D", code: "-.." },
+      { letter: "E", code: "." }, { letter: "T", code: "-" },
+      { letter: "M", code: "--" }, { letter: "R", code: ".-." },
+      { letter: "K", code: "-.-" }
+    ],
+    sos: { letter: "SOS", code: "... --- ...",
+      note: { ar: "إشارة الاستغاثة العالمية: ثلاث نقاط، ثلاث شرطات، ثلاث نقاط.", en: "The international distress signal: three dots, three dashes, three dots." } }
+  },
+  {
+    id: "flag", icon: "🇩🇿",
+    name: { ar: "رفع العلم", en: "Raising the Flag" },
+    steps: [
+      { text: { ar: "حضّر العلم مطوياً باحترام وافحصه للتأكد من نظافته وسلامته", en: "Prepare the flag folded respectfully and check it is clean and undamaged" },
+        why: { ar: "العلم رمز الوطن، فنفحصه قبل الرفع حتى يليق به أن يرفرف نظيفاً سليماً.", en: "The flag is the nation's symbol, so we check it first so it flies clean and whole." } },
+      { text: { ar: "ثبّت العلم في حبل السارية بالاتجاه الصحيح، الأخضر جهة السارية", en: "Attach the flag to the halyard the right way round, green side at the pole" },
+        why: { ar: "النصف الأخضر يكون جهة السارية دائماً، والتثبيت الصحيح يمنع التفاف العلم أو سقوطه.", en: "The green half always goes at the pole, and correct attachment stops the flag twisting or falling." } },
+      { text: { ar: "يقف الجميع باستعداد واحترام موجهين أنظارهم إلى العلم", en: "Everyone stands at attention, respectfully facing the flag" },
+        why: { ar: "الوقوف باستعداد لحظة الرفع تعبير جماعي عن احترام الوطن ورمزه.", en: "Standing at attention during the raising is a shared expression of respect for the nation and its symbol." } },
+      { text: { ar: "ارفع العلم بنشاط وسلاسة حتى يصل إلى قمة السارية", en: "Raise the flag briskly and smoothly until it reaches the top of the pole" },
+        why: { ar: "يُرفع العلم بنشاط وحيوية، ويُحرص ألا يلمس الأرض أبداً أثناء الرفع.", en: "The flag is raised briskly and with energy, taking care it never touches the ground." } },
+      { text: { ar: "حيِّ العلم وشارك في لحظة النشيد باحترام وهدوء", en: "Salute the flag and share the anthem moment respectfully and calmly" },
+        why: { ar: "التحية والنشيد لحظة وحدة وانتماء، فنعيشها بهدوء واحترام كامل.", en: "The salute and anthem are a moment of unity and belonging, lived with calm and full respect." } },
+      { text: { ar: "اربط حبل السارية بإحكام وترتيب، وتأكد أن العلم يرفرف بحرية", en: "Tie off the halyard firmly and neatly, and check the flag flies freely" },
+        why: { ar: "ربط الحبل بإحكام يمنع انزلاق العلم، وتركه يرفرف بحرية يظهره بأجمل صورة.", en: "A firm tie-off stops the flag slipping, and letting it fly freely shows it at its best." } }
+    ],
+    quiz: [
+      { q: { ar: "ماذا يرمز اللون الأخضر في علم الجزائر؟", en: "What does the green in Algeria's flag symbolize?" },
+        options: { ar: ["الإسلام والأرض الخصبة", "البحر فقط", "الصحراء فقط", "الليل"], en: ["Islam and the fertile land", "Only the sea", "Only the desert", "The night"] }, correct: 0,
+        why: { ar: "الأخضر لون الإسلام، ويذكّر أيضاً بأرض الجزائر الخصبة والأمل.", en: "Green is the colour of Islam, and also recalls Algeria's fertile land and hope." } },
+      { q: { ar: "ماذا يرمز اللون الأبيض في علم الجزائر؟", en: "What does the white in Algeria's flag symbolize?" },
+        options: { ar: ["الثلج فقط", "السلام والنقاء", "الغيوم", "الورق"], en: ["Only snow", "Peace and purity", "Clouds", "Paper"] }, correct: 1,
+        why: { ar: "الأبيض رمز السلام والنقاء الذي نعيشه ونحافظ عليه.", en: "White symbolizes the peace and purity we live in and protect." } },
+      { q: { ar: "ماذا يرمز اللون الأحمر في الهلال والنجمة؟", en: "What does the red of the crescent and star symbolize?" },
+        options: { ar: ["الغروب", "الورود", "دم الشهداء", "النار"], en: ["Sunset", "Roses", "The blood of the martyrs", "Fire"] }, correct: 2,
+        why: { ar: "الأحمر يذكّرنا بتضحية الشهداء من أجل استقلال الجزائر.", en: "Red reminds us of the martyrs' sacrifice for Algeria's independence." } },
+      { q: { ar: "الهلال والنجمة في وسط العلم رمزان للإسلام.", en: "The crescent and star in the centre of the flag are symbols of Islam." },
+        options: { ar: ["صح", "خطأ"], en: ["True", "False"] }, correct: 0,
+        why: { ar: "الهلال والنجمة الحمراوان في الوسط من رموز الإسلام المعروفة.", en: "The red crescent and star in the centre are well-known symbols of Islam." } },
+      { q: { ar: "أثناء رفع العلم أو إنزاله، ما الذي يجب ألا يحدث أبداً؟", en: "While raising or lowering the flag, what must never happen?" },
+        options: { ar: ["أن يرفرف مع الريح", "أن يلمس الأرض", "أن ينظر إليه الجميع", "أن يكون في القمة"], en: ["It flutters in the wind", "It touches the ground", "Everyone looks at it", "It reaches the top"] }, correct: 1,
+        why: { ar: "العلم رمز الوطن، فلا يلمس الأرض أبداً احتراماً له.", en: "The flag is the nation's symbol, so out of respect it never touches the ground." } },
+      { q: { ar: "كيف نرفع العلم وكيف ننزله باحترام؟", en: "How do we raise and lower the flag respectfully?" },
+        options: { ar: ["نرفعه ببطء وننزله بسرعة", "نرفعه بنشاط وننزله ببطء ووقار", "نرميه إلى الأعلى", "لا يهم الأسلوب"], en: ["Raise it slowly and lower it fast", "Raise it briskly and lower it slowly with dignity", "Throw it upward", "The manner does not matter"] }, correct: 1,
+        why: { ar: "الرفع بنشاط يعبر عن الحيوية، والإنزال ببطء ووقار يعبر عن الاحترام.", en: "Raising briskly shows energy, and lowering slowly with dignity shows respect." } }
     ]
   }
 ];

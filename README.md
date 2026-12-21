@@ -17,10 +17,13 @@ age sections, in Arabic and English.
   **300 questions in Arabic and the same 300 in English** (60 per section:
   6 units × 10 questions, 2 lessons per unit), with 2 treasure chests and a
   timed final challenge on each path.
-- **6 نشاطات كشفية تفاعلية**: إشعال نار المخيم، العقد الكشفية، البوصلة
-  والاتجاهات، حقيبة المخيم، الإسعافات الأولية، علامات الطريق.
-  **6 interactive scout activities**: campfire lighting, scout knots,
-  compass & directions, camp packing, first aid, and trail signs.
+- **9 نشاطات كشفية تفاعلية**: إشعال نار المخيم، العقد الكشفية، البوصلة
+  والاتجاهات، حقيبة المخيم، الإسعافات الأولية، علامات الطريق، نصب الخيمة،
+  شفرة مورس (تعلّم وفكّ تشفير وترميز مع إشارات صوتية)، ورفع العلم.
+  **9 interactive scout activities**: campfire lighting, scout knots,
+  compass & directions, camp packing, first aid, trail signs, pitching a
+  tent, Morse code (learn, decode and encode with audio beeps), and raising
+  the flag.
 - بطاقة **«لماذا؟»** من سطر واحد بعد كل خطأ، و**«مراجعة الأخطاء»** هي أسرع
   طريقة لاستعادة القلوب: كل إجابة صحيحة في المراجعة تعيد قلباً فوراً ومجاناً.
   A one-line **"Why?"** card after every mistake, and **Mistakes Review** is
@@ -65,7 +68,7 @@ js/data-scouts.js       أسئلة الكشاف والمرشدات / Scouts & Gu
 js/data-advanced.js     أسئلة المتقدم والمتقدمات / Advanced questions
 js/data-rovers.js       أسئلة الجوالة والجوالات / Rovers questions
 js/data-leaders.js      أسئلة القادة والقائدات / Leaders questions
-js/activities-data.js   بيانات النشاطات الستة / the 6 activities' data
+js/activities-data.js   بيانات النشاطات التسعة / the 9 activities' data
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
 ```

@@ -109,6 +109,25 @@
       });
     } catch (e) { /* sound is optional */ }
   }
+  function morseBeep(code) {
+    if (!state.sound) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.resume) audioCtx.resume();
+      var unit = 0.09, at = audioCtx.currentTime + 0.03;
+      String(code).split("").forEach(function (ch) {
+        if (ch === " ") { at += unit * 2; return; }
+        var dur = ch === "-" ? unit * 3 : unit;
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = 720;
+        g.gain.setValueAtTime(0.14, at);
+        g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(at); o.stop(at + dur + 0.02);
+        at += dur + unit;
+      });
+    } catch (e) { /* sound is optional */ }
+  }
   function mascot(size) {
     size = size || 110;
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 120 120" role="img" aria-label="Fennek">' +
@@ -457,7 +476,7 @@
       { icon: "🔥", name: { ar: "سلسلة مشتعلة", en: "On Fire" }, desc: { ar: "سلسلة 3 أيام", en: "3-day streak" }, got: p.streak >= 3 },
       { icon: "💎", name: { ar: "أسبوع كامل", en: "Full Week" }, desc: { ar: "سلسلة 7 أيام", en: "7-day streak" }, got: p.streak >= 7 },
       { icon: "🏕️", name: { ar: "مغامر المخيم", en: "Camp Adventurer" }, desc: { ar: "أنهِ أول نشاط", en: "Finish your first activity" }, got: acts >= 1 },
-      { icon: "🧭", name: { ar: "خبير النشاطات", en: "Activity Expert" }, desc: { ar: "أنهِ النشاطات الستة", en: "Finish all 6 activities" }, got: acts >= 6 },
+      { icon: "🧭", name: { ar: "خبير النشاطات", en: "Activity Expert" }, desc: { ar: "أنهِ النشاطات التسعة", en: "Finish all 9 activities" }, got: acts >= 9 },
       { icon: "✨", name: { ar: "جامع النجوم", en: "Star Collector" }, desc: { ar: "اجمع 15 نجمة في النشاطات", en: "Collect 15 activity stars" }, got: stars >= 15 },
       { icon: "❤️", name: { ar: "بطل المراجعة", en: "Review Hero" }, desc: { ar: "صحّح 5 أخطاء في المراجعة", en: "Fix 5 mistakes in review" }, got: p.reviewsCleared >= 5 },
       { icon: "🎁", name: { ar: "صياد الكنوز", en: "Treasure Hunter" }, desc: { ar: "افتح صندوق كنز", en: "Open a treasure chest" }, got: Object.keys(p.chests).length >= 1 },
@@ -518,9 +537,26 @@
   function startActivity(id) {
     var a = activityById(id);
     activity = { id: id, errors: 0, idx: 0, selected: -1, checked: false, lastWhy: null,
-      phase: (id === "knots" || id === "trail") ? "learn" : "play",
+      phase: (id === "knots" || id === "trail" || id === "morse") ? "learn" : "play",
       doneSteps: [], stepOrder: [], packSelected: {}, rounds: [] };
-    if (id === "fire") activity.stepOrder = shuffle(a.steps.map(function (_, i) { return i; }));
+    if (a.steps) activity.stepOrder = shuffle(a.steps.map(function (_, i) { return i; }));
+    if (id === "morse") {
+      var entries = a.letters.concat([a.sos]);
+      var picked = shuffle(a.letters);
+      var mRounds = [];
+      function morseRound(entry, type) {
+        var others = shuffle(entries.filter(function (x) { return x.letter !== entry.letter; })).slice(0, 3);
+        var opts = shuffle([entry].concat(others)).map(function (x) {
+          return type === "decode" ? x.letter : x.code;
+        });
+        return { type: type, letter: entry.letter, code: entry.code, options: opts,
+          correct: opts.indexOf(type === "decode" ? entry.letter : entry.code) };
+      }
+      mRounds.push(morseRound(a.sos, "decode"));
+      picked.slice(0, 4).forEach(function (e) { mRounds.push(morseRound(e, "decode")); });
+      picked.slice(4, 7).forEach(function (e) { mRounds.push(morseRound(e, "encode")); });
+      activity.rounds = shuffle(mRounds);
+    }
     if (id === "compass") {
       var dirs = shuffle(a.directions);
       var rounds = [];
@@ -534,6 +570,7 @@
     view = "activity"; render();
   }
   function finishActivity() {
+    if (!activity) return;
     var p = prog();
     var stars = activity.errors === 0 ? 3 : activity.errors <= 2 ? 2 : 1;
     var prevBest = p.activities[activity.id] || 0;
@@ -586,6 +623,70 @@
       '<rect x="0" y="132" width="300" height="33" fill="#166534"/>' +
       '<text x="8" y="132" font-size="44">🌲</text><text x="252" y="132" font-size="44">🌲</text>' +
       stones + twigs + logs + flame + bucket + out + '</svg>';
+  }
+  function codeDisplay(code) {
+    return String(code).replace(/\./g, "·").replace(/-/g, "−");
+  }
+  function tentScene(doneCount) {
+    var cleared = doneCount >= 2 ? '<ellipse cx="150" cy="140" rx="104" ry="15" fill="#a7f3d0"/>' : "";
+    var sheet = doneCount >= 3 ? '<polygon points="62,146 238,146 218,132 82,132" fill="#0ea5e9" opacity="0.75"/>' : "";
+    var poles = "";
+    if (doneCount === 4) {
+      poles = '<path d="M84 146 L150 66 L216 146 M104 146 L150 82 L196 146" stroke="#6b7280" stroke-width="5" fill="none" stroke-linecap="round"/>';
+    }
+    var body = "";
+    if (doneCount >= 5) {
+      body = '<polygon points="150,52 66,146 234,146" fill="#f97316"/>' +
+        '<polygon points="150,52 150,146 234,146" fill="#ea580c"/>' +
+        '<polygon points="150,92 124,146 176,146" fill="#7c2d12"/>' +
+        '<polygon points="150,92 150,146 176,146" fill="#431407"/>';
+    }
+    var pegs = "";
+    if (doneCount >= 6) {
+      pegs = '<g stroke="#374151" stroke-width="5" stroke-linecap="round">' +
+        '<path d="M66 146 L50 156"/><path d="M234 146 L250 156"/></g>' +
+        '<circle cx="50" cy="156" r="4" fill="#374151"/><circle cx="250" cy="156" r="4" fill="#374151"/>';
+    }
+    var ropes = "";
+    if (doneCount >= 7) {
+      ropes = '<path d="M92 112 L40 150 M208 112 L260 150" stroke="#fef3c7" stroke-width="3"/>' +
+        '<g stroke="#374151" stroke-width="5" stroke-linecap="round"><path d="M40 150 L30 160"/><path d="M260 150 L270 160"/></g>';
+    }
+    var check = doneCount >= 8 ? '<text x="238" y="52" font-size="34">✅</text><text x="30" y="140" font-size="30">🎒</text>' : "";
+    var marker = doneCount >= 1 && doneCount < 3 ? '<text x="150" y="128" font-size="30" text-anchor="middle">📍</text>' : "";
+    return '<svg width="300" height="175" viewBox="0 0 300 175" style="max-width:100%" aria-hidden="true">' +
+      '<circle cx="262" cy="30" r="17" fill="#fde047"/>' +
+      '<rect x="0" y="140" width="300" height="35" fill="#22c55e"/>' +
+      '<text x="2" y="142" font-size="42">🌲</text><text x="256" y="142" font-size="42">🌲</text>' +
+      cleared + sheet + poles + body + ropes + pegs + marker + check + '</svg>';
+  }
+  function flagScene(doneCount, totalSteps) {
+    var topY = 22, bottomY = 108;
+    var frac = totalSteps > 1 ? Math.max(0, (doneCount - 3)) / (totalSteps - 3) : 0;
+    if (doneCount >= totalSteps) frac = 1;
+    var flagY = bottomY - (bottomY - topY) * Math.min(1, frac);
+    var flag = "";
+    if (doneCount >= 2) {
+      flag = '<g>' +
+        '<rect x="158" y="' + flagY + '" width="42" height="56" fill="#007a33"/>' +
+        '<rect x="200" y="' + flagY + '" width="42" height="56" fill="#ffffff"/>' +
+        '<defs><mask id="crescent-mask"><rect x="158" y="' + flagY + '" width="84" height="56" fill="#fff"/>' +
+        '<circle cx="206" cy="' + (flagY + 28) + '" r="11" fill="#000"/></mask></defs>' +
+        '<circle cx="200" cy="' + (flagY + 28) + '" r="14" fill="#d21034" mask="url(#crescent-mask)"/>' +
+        '<polygon points="208,' + (flagY + 20) + ' 210.4,' + (flagY + 26.2) + ' 217,' + (flagY + 26.4) + ' 211.8,' + (flagY + 30.4) + ' 213.6,' + (flagY + 36.8) + ' 208,' + (flagY + 33.2) + ' 202.4,' + (flagY + 36.8) + ' 204.2,' + (flagY + 30.4) + ' 199,' + (flagY + 26.4) + ' 205.6,' + (flagY + 26.2) + '" fill="#d21034"/>' +
+        '</g>';
+    } else {
+      flag = '<text x="196" y="150" font-size="30" text-anchor="middle">🇩🇿</text>';
+    }
+    var salute = doneCount >= 5 ? '<text x="52" y="158" font-size="30">🧑‍🤝‍🧑</text><text x="252" y="52" font-size="26">🎵</text>' : "";
+    var rope = '<path d="M152 18 L152 150" stroke="#d6d3d1" stroke-width="2.5"/>';
+    return '<svg width="300" height="185" viewBox="0 0 300 185" style="max-width:100%" aria-hidden="true">' +
+      '<circle cx="36" cy="30" r="17" fill="#fde047"/>' +
+      '<rect x="0" y="156" width="300" height="29" fill="#22c55e"/>' +
+      '<rect x="146" y="14" width="7" height="146" rx="3" fill="#78716c"/>' +
+      '<circle cx="149.5" cy="13" r="6" fill="#f59e0b"/>' +
+      '<rect x="128" y="156" width="44" height="10" rx="4" fill="#9ca3af"/>' +
+      rope + flag + salute + '</svg>';
   }
   function compassSvg(highlightId, showLabels) {
     var a = activityById("compass");
@@ -643,17 +744,48 @@
   function renderActivity() {
     var a = activityById(activity.id);
     var html = "";
-    if (activity.id === "fire") {
-      html = activityHeader(a, t("fireSub"));
-      html += '<div class="scene">' + fireScene(activity.doneSteps.length) + '</div>';
+    if (a.steps && activity.phase === "play") {
+      html = activityHeader(a, t(activity.id + "Sub"));
+      var scene = activity.id === "tent" ? tentScene(activity.doneSteps.length)
+        : activity.id === "flag" ? flagScene(activity.doneSteps.length, a.steps.length)
+        : fireScene(activity.doneSteps.length);
+      html += '<div class="scene' + (activity.id === "fire" ? "" : " day") + '">' + scene + '</div>';
       if (activity.lastWhy) html += whyCard(activity.lastWhy);
       html += '<div class="step-list">';
       activity.stepOrder.forEach(function (stepIdx) {
         var done = activity.doneSteps.indexOf(stepIdx) !== -1;
-        html += '<button class="step-btn' + (done ? " done" : "") + '" data-action="fire-step" data-i="' + stepIdx + '"' +
+        html += '<button class="step-btn' + (done ? " done" : "") + '" data-action="order-step" data-i="' + stepIdx + '"' +
           (done ? " disabled" : "") + '>' + (done ? "✓ " : "") + esc(L(a.steps[stepIdx].text)) + '</button>';
       });
       html += '</div></div>';
+    } else if (activity.id === "morse" && activity.phase === "learn") {
+      html = activityHeader(a, t("morseSub"));
+      html += '<div class="learn-grid">';
+      a.letters.concat([a.sos]).forEach(function (entry) {
+        html += '<div class="learn-card"><div class="morse-big">' + esc(entry.letter) + '</div>' +
+          '<div class="morse-code">' + esc(codeDisplay(entry.code)) + '</div>' +
+          (entry.note ? '<div class="use">' + esc(L(entry.note)) + '</div>' : "") +
+          '<button class="btn secondary listen-btn" data-action="morse-play" data-code="' + esc(entry.code) + '">🔊 ' + esc(t("morseListen")) + '</button></div>';
+      });
+      html += '</div><button class="btn" data-action="activity-start-quiz">' + esc(t("startQuiz")) + '</button></div>';
+    } else if (activity.id === "morse") {
+      var mRound = activity.rounds[activity.idx];
+      var mOpts = mRound.options.map(function (o) { return mRound.type === "encode" ? codeDisplay(o) : o; });
+      var mQ = {
+        q: { ar: mRound.type === "decode" ? window.I18N.ar.morseDecodeQ : window.I18N.ar.morseEncodeQ,
+             en: mRound.type === "decode" ? window.I18N.en.morseDecodeQ : window.I18N.en.morseEncodeQ },
+        options: { ar: mOpts, en: mOpts }, correct: mRound.correct,
+        why: { ar: window.I18N.ar.morseWhy.replace("{letter}", mRound.letter).replace("{code}", codeDisplay(mRound.code)),
+               en: window.I18N.en.morseWhy.replace("{letter}", mRound.letter).replace("{code}", codeDisplay(mRound.code)) }
+      };
+      html = activityHeader(a, "");
+      html += '<div class="morse-display">' +
+        (mRound.type === "decode"
+          ? '<div class="morse-code">' + esc(codeDisplay(mRound.code)) + '</div>' +
+            '<button class="btn secondary listen-btn" data-action="morse-play" data-code="' + esc(mRound.code) + '">🔊 ' + esc(t("morseListen")) + '</button>'
+          : '<div class="morse-big">' + esc(mRound.letter) + '</div>') +
+        '</div>';
+      html += quizBlock(mQ, "act") + '</div>';
     } else if ((activity.id === "knots" || activity.id === "trail") && activity.phase === "learn") {
       html = activityHeader(a, t("learnFirst"));
       html += '<div class="learn-grid">';
@@ -662,8 +794,11 @@
           '<div class="name">' + esc(L(card.name)) + '</div><div class="use">' + esc(L(card.use)) + '</div></div>';
       });
       html += '</div><button class="btn" data-action="activity-start-quiz">' + esc(t("startQuiz")) + '</button></div>';
-    } else if (activity.id === "knots" || activity.id === "trail" || activity.id === "firstaid") {
-      html = activityHeader(a, "");
+    } else if (activity.id === "knots" || activity.id === "trail" || activity.id === "firstaid" || activity.id === "flag") {
+      html = activityHeader(a, activity.id === "flag" ? t("flagQuizSub") : "");
+      if (activity.id === "flag") {
+        html += '<div class="scene day">' + flagScene(a.steps.length, a.steps.length) + '</div>';
+      }
       html += quizBlock(a.quiz[activity.idx], "act") + '</div>';
     } else if (activity.id === "compass") {
       var round = activity.rounds[activity.idx];
@@ -791,20 +926,33 @@
       case "activity-close": activity = null; view = "activities"; render(); break;
       case "activity-start-quiz":
         activity.phase = "quiz"; activity.idx = 0; activity.selected = -1; activity.checked = false; render(); break;
-      case "fire-step": {
+      case "fire-step":
+      case "order-step": {
+        var stepAct = activityById(activity.id);
         var stepIdx = Number(el.getAttribute("data-i"));
         var expected = activity.doneSteps.length;
         if (stepIdx === expected) {
           activity.doneSteps.push(stepIdx); activity.lastWhy = null; sound("correct");
-          if (activity.doneSteps.length >= activityById("fire").steps.length) { render(); setTimeout(finishActivity, 650); }
+          if (activity.doneSteps.length >= stepAct.steps.length) {
+            render();
+            if (activity.id === "flag" && activity.phase === "play") {
+              setTimeout(function () {
+                if (!activity || activity.id !== "flag") return;
+                activity.phase = "quiz"; activity.idx = 0;
+                activity.selected = -1; activity.checked = false; render();
+              }, 650);
+            } else setTimeout(finishActivity, 650);
+          }
           else render();
         } else {
           activity.errors++; sound("wrong");
-          activity.lastWhy = L(activityById("fire").steps[expected].why);
+          activity.lastWhy = L(stepAct.steps[expected].why);
           render();
         }
         break;
       }
+      case "morse-play":
+        morseBeep(el.getAttribute("data-code") || ""); break;
       case "act-option":
         if (!activity.checked) { activity.selected = Number(el.getAttribute("data-i")); sound("click"); render(); }
         break;
@@ -814,6 +962,8 @@
         if (activity.id === "compass") {
           var round = activity.rounds[activity.idx];
           q = { correct: round.options.indexOf(round.dir) };
+        } else if (activity.id === "morse") {
+          q = { correct: activity.rounds[activity.idx].correct };
         } else q = a.quiz[activity.idx];
         activity.checked = true;
         if (activity.selected === q.correct) sound("correct");
@@ -821,7 +971,8 @@
         render(); break;
       }
       case "act-continue": {
-        var total = activity.id === "compass" ? activity.rounds.length : activityById(activity.id).quiz.length;
+        var total = (activity.id === "compass" || activity.id === "morse")
+          ? activity.rounds.length : activityById(activity.id).quiz.length;
         activity.idx++; activity.selected = -1; activity.checked = false;
         if (activity.idx >= total) finishActivity(); else render();
         break;
