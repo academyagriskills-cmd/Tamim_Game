@@ -1,0 +1,108 @@
+# ⚜️ لعبة الكشافة الجزائرية — Algerian Scouts Game
+
+لعبة تعليمية على شكل تطبيق موبايل بأسلوب Duolingo، خاصة بالكشافة الجزائرية،
+لجميع المراحل الكشفية، بالعربية والإنجليزية.
+
+A Duolingo-style mobile learning game for the Algerian Scouts, for all scout
+age sections, in Arabic and English.
+
+## ماذا تحتوي اللعبة؟ / What's inside?
+
+- **5 مراحل كشفية** تختارها في البداية: الأشبال والزهرات، الكشاف والمرشدات،
+  الكشاف المتقدم والمتقدمات، الجوالة والجوالات، القادة والقائدات.
+  **5 scout sections** chosen at the start: Cubs, Scouts & Guides, Advanced
+  Scouts, Rovers, and Leaders.
+- **300 سؤال بالعربية و300 بالإنجليزية** (60 لكل مرحلة: 6 وحدات × 10 أسئلة،
+  كل وحدة درسان)، مع صندوقي كنز وتحدٍّ أخير مؤقّت في كل مسار.
+  **300 questions in Arabic and the same 300 in English** (60 per section:
+  6 units × 10 questions, 2 lessons per unit), with 2 treasure chests and a
+  timed final challenge on each path.
+- **6 نشاطات كشفية تفاعلية**: إشعال نار المخيم، العقد الكشفية، البوصلة
+  والاتجاهات، حقيبة المخيم، الإسعافات الأولية، علامات الطريق.
+  **6 interactive scout activities**: campfire lighting, scout knots,
+  compass & directions, camp packing, first aid, and trail signs.
+- بطاقة **«لماذا؟»** من سطر واحد بعد كل خطأ، و**«مراجعة الأخطاء»** هي أسرع
+  طريقة لاستعادة القلوب: كل إجابة صحيحة في المراجعة تعيد قلباً فوراً ومجاناً.
+  A one-line **"Why?"** card after every mistake, and **Mistakes Review** is
+  the fastest way to restore hearts: each correct review answer instantly
+  restores one heart for free.
+- نقاط XP وقلوب تتجدد مع الوقت وجواهر وسلسلة أيام وأوسمة إنجاز وتميمة
+  «فنك»، وتقدّمك يُحفظ في متصفحك لكل مرحلة على حدة.
+  XP, regenerating hearts, gems, a daily streak, achievement badges, the
+  Fennek mascot, and progress saved in your browser per section.
+
+## التشغيل محلياً / Run locally
+
+لا حاجة لأي تثبيت أو بناء. افتح `index.html` في المتصفح مباشرة، أو شغّل
+خادماً محلياً بسيطاً:
+
+No install or build step. Open `index.html` directly in a browser, or serve
+the folder:
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+## النشر على GitHub Pages / GitHub Pages
+
+من إعدادات المستودع: **Settings → Pages → Build and deployment → Deploy from
+a branch**، اختر فرع `main` والمجلد `/ (root)`، ثم احفظ. ستعمل اللعبة على
+رابط GitHub Pages الخاص بالمستودع.
+
+In the repository settings: **Settings → Pages → Build and deployment →
+Deploy from a branch**, choose the `main` branch and the `/ (root)` folder,
+then save. The game will run at the repository's GitHub Pages URL.
+
+## بنية المشروع / Project structure
+
+```
+index.html              صفحة اللعبة الرئيسية / main page
+css/styles.css          التنسيقات / styles
+js/i18n.js              نصوص الواجهة بالعربية والإنجليزية / UI strings
+js/data-cubs.js         أسئلة الأشبال والزهرات / Cubs questions
+js/data-scouts.js       أسئلة الكشاف والمرشدات / Scouts & Guides questions
+js/data-advanced.js     أسئلة المتقدم والمتقدمات / Advanced questions
+js/data-rovers.js       أسئلة الجوالة والجوالات / Rovers questions
+js/data-leaders.js      أسئلة القادة والقائدات / Leaders questions
+js/activities-data.js   بيانات النشاطات الستة / the 6 activities' data
+js/app.js               منطق اللعبة / game engine
+tools/verify.js         سكربت التحقق من الأسئلة / question verification script
+```
+
+## إضافة أسئلة / Adding questions
+
+كل مرحلة في ملف `js/data-<section>.js` يحتوي 6 وحدات، وكل وحدة 10 أسئلة
+بهذا الشكل (السؤال والخيارات والشرح باللغتين، وترتيب الخيارات متناظر حتى
+يعمل نفس رقم الإجابة الصحيحة في اللغتين):
+
+Each section lives in `js/data-<section>.js` with 6 units of 10 questions in
+this shape (question, options and explanation in both languages, options in
+corresponding order so the same correct index works for both):
+
+```js
+{ q: { ar: "من أسس الكشافة الجزائرية؟", en: "Who founded the Algerian Scouts?" },
+  options: { ar: ["محمد بوراس", "...", "...", "..."],
+             en: ["Mohamed Bouras", "...", "...", "..."] },
+  correct: 0,
+  why: { ar: "سطر واحد يشرح السبب.", en: "One line explaining why." } }
+```
+
+أسئلة صح/خطأ تستعمل خيارين: `ar: ["صح", "خطأ"]`, `en: ["True", "False"]`.
+True/false questions use two options as shown above.
+
+بعد أي تعديل، تحقق من سلامة الأسئلة:
+
+After editing, verify the question bank:
+
+```bash
+node tools/verify.js
+```
+
+## ملاحظات / Notes
+
+- اللعبة تعمل دون إنترنت ولا تستعمل أي مكتبات أو خطوط خارجية.
+  The game works offline and uses no external libraries or fonts.
+- التقدّم يُحفظ في `localStorage` في متصفح كل لاعب، فلا توجد حسابات أو خادم.
+  Progress is saved in each player's browser `localStorage`; there are no
+  accounts and no server.
