@@ -12,10 +12,10 @@ age sections, in Arabic and English.
   الكشاف المتقدم والمتقدمات، الجوالة والجوالات، القادة والقائدات.
   **5 scout sections** chosen at the start: Cubs, Scouts & Guides, Advanced
   Scouts, Rovers, and Leaders.
-- **300 سؤال بالعربية و300 بالإنجليزية** (60 لكل مرحلة: 6 وحدات × 10 أسئلة،
+- **350 سؤالًا بالعربية و350 بالإنجليزية** (70 لكل مرحلة: 7 وحدات × 10 أسئلة،
   كل وحدة درسان)، مع صندوقي كنز وتحدٍّ أخير مؤقّت في كل مسار.
-  **300 questions in Arabic and the same 300 in English** (60 per section:
-  6 units × 10 questions, 2 lessons per unit), with 2 treasure chests and a
+  **350 questions in Arabic and the same 350 in English** (70 per section:
+  7 units × 10 questions, 2 lessons per unit), with 2 treasure chests and a
   timed final challenge on each path.
 - **45 نشاطاً كشفياً تفاعلياً** في أربع فئات (مهارات المخيم، الطبيعة،
   السلامة، هوايات): إشعال نار المخيم، العقد، البوصلة، حقيبة المخيم،
@@ -120,11 +120,11 @@ tools/verify.js         سكربت التحقق من الأسئلة / question v
 
 ## إضافة أسئلة / Adding questions
 
-كل مرحلة في ملف `js/data-<section>.js` يحتوي 6 وحدات، وكل وحدة 10 أسئلة
+كل مرحلة في ملف `js/data-<section>.js` يحتوي 7 وحدات، وكل وحدة 10 أسئلة
 بهذا الشكل (السؤال والخيارات والشرح باللغتين، وترتيب الخيارات متناظر حتى
 يعمل نفس رقم الإجابة الصحيحة في اللغتين):
 
-Each section lives in `js/data-<section>.js` with 6 units of 10 questions in
+Each section lives in `js/data-<section>.js` with 7 units of 10 questions in
 this shape (question, options and explanation in both languages, options in
 corresponding order so the same correct index works for both):
 

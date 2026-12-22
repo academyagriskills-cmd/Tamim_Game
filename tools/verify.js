@@ -27,7 +27,7 @@ if (sections.length !== 5) fail(`expected 5 sections, got ${sections.length}`);
 let totalAr = 0, totalEn = 0;
 sections.forEach((s) => {
   if (!s.name || !s.name.ar || !s.name.en) fail(`${s.id}: missing bilingual name`);
-  if (!Array.isArray(s.units) || s.units.length !== 6) fail(`${s.id}: expected 6 units, got ${s.units && s.units.length}`);
+  if (!Array.isArray(s.units) || s.units.length !== 7) fail(`${s.id}: expected 7 units, got ${s.units && s.units.length}`);
   const seenAr = new Set(), seenEn = new Set();
   let count = 0;
   (s.units || []).forEach((unit, ui) => {
@@ -64,13 +64,13 @@ sections.forEach((s) => {
       }
     });
   });
-  if (count !== 60) fail(`${s.id}: expected 60 questions, got ${count}`);
+  if (count !== 70) fail(`${s.id}: expected 70 questions, got ${count}`);
   totalAr += count; totalEn += count;
   console.log(`${s.id}: ${count} questions (ar+en), ${s.units.length} units`);
 });
 
-if (totalAr !== 300) fail(`expected 300 Arabic questions, got ${totalAr}`);
-if (totalEn !== 300) fail(`expected 300 English questions, got ${totalEn}`);
+if (totalAr !== 350) fail(`expected 350 Arabic questions, got ${totalAr}`);
+if (totalEn !== 350) fail(`expected 350 English questions, got ${totalEn}`);
 
 const EXPECTED_ACTIVITIES = ["fire", "knots", "compass", "packing", "firstaid", "trail",
   "tent", "morse", "flag", "farmer", "cook", "hiker", "carpenter",
