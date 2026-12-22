@@ -17,22 +17,26 @@ age sections, in Arabic and English.
   **300 questions in Arabic and the same 300 in English** (60 per section:
   6 units × 10 questions, 2 lessons per unit), with 2 treasure chests and a
   timed final challenge on each path.
-- **33 نشاطاً كشفياً تفاعلياً** في أربع فئات (مهارات المخيم، الطبيعة،
+- **45 نشاطاً كشفياً تفاعلياً** في أربع فئات (مهارات المخيم، الطبيعة،
   السلامة، هوايات): إشعال نار المخيم، العقد، البوصلة، حقيبة المخيم،
   الإسعافات الأولية، علامات الطريق، نصب الخيمة، شفرة مورس، رفع العلم،
   المزارع، طباخ المخيم، الرحالة، النجار، حامي البيئة (فرز النفايات)،
   مراقب الطيور، راصد الطقس، صياد السمك، السباح، الفلكي، المصور،
   إشارات الأعلام (سيمافور)، النحال، تتبع الأثر، بناء الملجأ، تنقية
   الماء، راكب الدراجة، السلامة المرورية، الكهربائي، البحار، المبرمج،
-  الخباز، الخطاط، والجغرافي.
-  **33 interactive scout activities** in four categories (Camp Skills,
+  الخباز، الخطاط، الجغرافي، الموسيقي، الرسام، الخياط، الصحفي،
+  البستاني، عالم الأشجار، الجيولوجي، المؤرخ، رجل الإطفاء، المتسلق،
+  الطيار، والميكانيكي.
+  **45 interactive scout activities** in four categories (Camp Skills,
   Nature, Safety, Hobbies): campfire lighting, knots, compass, camp
   packing, first aid, trail signs, tent pitching, Morse code, flag
   raising, Farmer, Camp Cook, Hiker, Carpenter, Environment Guardian
   (waste sorting), Birdwatcher, Weather Watcher, Fisherman, Swimmer,
   Astronomer, Photographer, Semaphore Signals, Beekeeper, Tracker,
   Shelter Builder, Water Purifier, Cyclist, Road Safety, Electrician,
-  Sailor, Coder, Baker, Calligrapher, and Geographer.
+  Sailor, Coder, Baker, Calligrapher, Geographer, Musician, Painter,
+  Tailor, Journalist, Gardener, Tree Expert, Geologist, Historian,
+  Firefighter, Climber, Pilot, and Mechanic.
 - **شارة كشفية لكل نشاط** (مثل شارة إشعال النار وشارة المزارع): نجمة واحدة
   للبرونزية، نجمتان للفضية، وثلاث نجوم للذهبية، بحسب أفضل نتيجة في
   مرحلتك. تجد مجموعة الشارات في تبويب «الأوسمة»، وتظهر شارة كل نشاط
@@ -106,6 +110,9 @@ js/activities-skills.js السباح، الفلكي، المصور، السيم�
 js/activities-outdoor.js النحال، تتبع الأثر، الملجأ، تنقية الماء / Beekeeper, Tracker, Shelter, Water
 js/activities-safety.js الدراجة، المرور، الكهربائي، البحار / Cyclist, Road Safety, Electrician, Sailor
 js/activities-hobbies.js المبرمج، الخباز، الخطاط، الجغرافي / Coder, Baker, Calligrapher, Geographer
+js/activities-arts.js    الموسيقي، الرسام، الخياط، الصحفي / Musician, Painter, Tailor, Journalist
+js/activities-earth.js   البستاني، الأشجار، الجيولوجي، المؤرخ / Gardener, Trees, Geologist, Historian
+js/activities-pros.js    الإطفاء، التسلق، الطيار، الميكانيكي / Firefighter, Climber, Pilot, Mechanic
 js/league.js            منطق الدوري الأسبوعي والتحدي اليومي / weekly league + daily challenge logic
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
