@@ -9,7 +9,8 @@ const root = path.join(__dirname, "..");
 const sandbox = { window: {} };
 vm.createContext(sandbox);
 ["data-cubs.js", "data-scouts.js", "data-advanced.js", "data-rovers.js", "data-leaders.js",
-   "activities-data.js", "activities-camp.js", "activities-nature.js", "activities-skills.js", "league.js"]
+   "activities-data.js", "activities-camp.js", "activities-nature.js", "activities-skills.js",
+   "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js", "league.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -73,8 +74,11 @@ if (totalEn !== 300) fail(`expected 300 English questions, got ${totalEn}`);
 const EXPECTED_ACTIVITIES = ["fire", "knots", "compass", "packing", "firstaid", "trail",
   "tent", "morse", "flag", "farmer", "cook", "hiker", "carpenter",
   "environment", "birdwatcher", "weather", "fisherman",
-  "swimmer", "astronomer", "photographer", "semaphore"];
-if (activities.length !== 21) fail(`expected 21 activities, got ${activities.length}`);
+  "swimmer", "astronomer", "photographer", "semaphore",
+  "beekeeper", "tracker", "shelter", "water",
+  "cyclist", "roadsafety", "electrician", "sailor",
+  "coder", "baker", "calligrapher", "geographer"];
+if (activities.length !== 33) fail(`expected 33 activities, got ${activities.length}`);
 if (new Set(activities.map((a) => a.id)).size !== activities.length)
   fail("duplicate activity ids");
 EXPECTED_ACTIVITIES.forEach((id) => {
@@ -104,6 +108,9 @@ checkSteps("flag", 6);
 checkSteps("farmer", 6);
 checkSteps("cook", 6);
 checkSteps("hiker", 6);
+checkSteps("shelter", 6);
+checkSteps("water", 6);
+checkSteps("baker", 6);
 const MORSE = { S: "...", O: "---", A: ".-", B: "-...", C: "-.-.", D: "-..",
   E: ".", T: "-", M: "--", R: ".-.", K: "-.-" };
 const morse = activities.find((a) => a.id === "morse");
@@ -125,7 +132,9 @@ else {
 const compass = activities.find((a) => a.id === "compass");
 if (!compass || compass.directions.length !== 8) fail("compass activity must have 8 directions");
 ["knots", "firstaid", "trail", "flag", "farmer", "cook", "hiker", "carpenter",
- "birdwatcher", "weather", "fisherman", "swimmer", "astronomer", "photographer"].forEach((id) => {
+ "birdwatcher", "weather", "fisherman", "swimmer", "astronomer", "photographer",
+ "beekeeper", "tracker", "shelter", "water", "cyclist", "roadsafety",
+ "electrician", "sailor", "coder", "baker", "calligrapher", "geographer"].forEach((id) => {
   const a = activities.find((x) => x.id === id);
   if (!a || !a.quiz || a.quiz.length < 4) fail(`${id} activity needs a quiz of at least 4`);
   (a && a.quiz || []).forEach((q, i) => {
