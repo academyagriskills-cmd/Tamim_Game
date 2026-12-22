@@ -220,6 +220,7 @@
   var activity = null;    // active activity session
   var celebrate = null;   // celebration payload
   var timerId = null;
+  var actFilter = "all"; // activities hub category filter
 
   function setDir() {
     document.documentElement.lang = lang();
@@ -556,6 +557,10 @@
     var html = '<div class="main"><div class="celebrate">' + mascot(130) +
       '<div class="big">🎉</div><h2>' + esc(c.title) + '</h2>' +
       '<p class="muted">' + esc(t("fennekSays")) + ' ' + esc(t("greatJob")) + '</p>' +
+      (c.badge ? '<div class="badge-banner tier-' + c.badge.tier + '">' +
+        '<div class="badge-banner-ico">' + c.badge.icon + '</div>' +
+        '<div><div class="badge-banner-title">' + esc(t(c.badge.upgraded ? "badgeUpgraded" : "badgeEarned")) + '</div>' +
+        '<div class="badge-banner-name">' + esc(L(c.badge.name)) + ' · ' + esc(tierName(c.badge.tier)) + '</div></div></div>' : '') +
       '<div class="stat-grid">' +
       '<div class="stat-box"><div class="v">⭐ +' + c.xp + '</div><div class="l">' + esc(t("xp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">💎 +' + c.gems + '</div><div class="l">' + esc(t("gems")) + '</div></div>' +
@@ -624,7 +629,9 @@
       { icon: "🔥", name: { ar: "سلسلة مشتعلة", en: "On Fire" }, desc: { ar: "سلسلة 3 أيام", en: "3-day streak" }, got: p.streak >= 3 },
       { icon: "💎", name: { ar: "أسبوع كامل", en: "Full Week" }, desc: { ar: "سلسلة 7 أيام", en: "7-day streak" }, got: p.streak >= 7 },
       { icon: "🏕️", name: { ar: "مغامر المخيم", en: "Camp Adventurer" }, desc: { ar: "أنهِ أول نشاط", en: "Finish your first activity" }, got: acts >= 1 },
-      { icon: "🧭", name: { ar: "خبير النشاطات", en: "Activity Expert" }, desc: { ar: "أنهِ النشاطات التسعة", en: "Finish all 9 activities" }, got: acts >= 9 },
+      { icon: "🧭", name: { ar: "خبير النشاطات", en: "Activity Expert" }, desc: { ar: "أنهِ النشاطات الـ21 كلها", en: "Finish all 21 activities" }, got: acts >= 21 },
+      { icon: "🎖️", name: { ar: "جامع الشارات", en: "Badge Collector" }, desc: { ar: "افتح 5 شارات نشاطات", en: "Unlock 5 activity badges" }, got: acts >= 5 },
+      { icon: "🥇", name: { ar: "بطل الشارات الذهبية", en: "Golden Badge Champion" }, desc: { ar: "احصل على 10 شارات ذهبية (3 نجوم)", en: "Earn 10 gold badges (3 stars)" }, got: goldBadges(p) >= 10 },
       { icon: "✨", name: { ar: "جامع النجوم", en: "Star Collector" }, desc: { ar: "اجمع 15 نجمة في النشاطات", en: "Collect 15 activity stars" }, got: stars >= 15 },
       { icon: "❤️", name: { ar: "بطل المراجعة", en: "Review Hero" }, desc: { ar: "صحّح 5 أخطاء في المراجعة", en: "Fix 5 mistakes in review" }, got: p.reviewsCleared >= 5 },
       { icon: "🎁", name: { ar: "صياد الكنوز", en: "Treasure Hunter" }, desc: { ar: "افتح صندوق كنز", en: "Open a treasure chest" }, got: Object.keys(p.chests).length >= 1 },
@@ -636,7 +643,22 @@
   }
   function renderBadges() {
     var p = prog();
-    var html = topbar() + '<div class="main"><h2>🏅 ' + esc(t("badgesTitle")) + '</h2>' +
+    var earned = ACTIVITIES.filter(function (a) { return (p.activities[a.id] || 0) > 0; }).length;
+    var html = topbar() + '<div class="main"><h2>🎖️ ' + esc(t("activityBadges")) + '</h2>' +
+      '<p class="muted">' + esc(t("activityBadgesSub")) + '</p>' +
+      '<div class="league-summary"><span>' + esc(t("badgesEarned")) + ': <b>' + earned + '/' +
+      ACTIVITIES.length + '</b></span></div><div class="badge-grid">';
+    ACTIVITIES.forEach(function (a) {
+      var tier = badgeTier(p.activities[a.id] || 0);
+      html += '<div class="badge tier-' + tier + (tier === 0 ? " locked" : "") + '">' +
+        '<div class="ico">' + a.badge.icon + '</div>' +
+        '<div class="name">' + esc(L(a.badge.name)) + '</div>' +
+        '<div class="stars">' + starsText(p.activities[a.id] || 0) + '</div>' +
+        '<div class="tier-chip tier-' + tier + '">' + esc(tierName(tier)) + '</div>' +
+        (tier === 0 ? '<div class="desc">' + esc(t("howToEarnBadge").replace("{name}", L(a.name))) + '</div>' : '') +
+        '</div>';
+    });
+    html += '</div><h2 style="margin-top:26px">🏅 ' + esc(t("achievementsTitle")) + '</h2>' +
       '<p class="muted">' + esc(t("badgesSub")) + '</p><div class="badge-grid">';
     badgeDefs(p).forEach(function (b) {
       html += '<div class="badge' + (b.got ? "" : " locked") + '"><div class="ico">' + b.icon + '</div>' +
@@ -676,21 +698,41 @@
     for (var i = 1; i <= 3; i++) out += i <= n ? "★" : '<span class="off">★</span>';
     return out;
   }
+  /* Activity proficiency badges: tier comes from best stars in this
+     section, so badges apply retroactively to saved progress. */
+  function badgeTier(stars) { return Math.max(0, Math.min(3, stars || 0)); }
+  function tierName(tier) {
+    return t(["tierLocked", "tierBronzeBadge", "tierSilverBadge", "tierGoldBadge"][badgeTier(tier)]);
+  }
+  function goldBadges(p) {
+    return ACTIVITIES.filter(function (a) { return (p.activities[a.id] || 0) >= 3; }).length;
+  }
   function renderActivities() {
     var p = prog();
+    var cats = [["all", t("catAll")], ["camp", t("catCamp")], ["nature", t("catNature")],
+      ["safety", t("catSafety")], ["hobbies", t("catHobbies")]];
     var html = topbar() + '<div class="main"><h2>🏕️ ' + esc(t("activitiesTitle")) + '</h2>' +
-      '<p class="muted">' + esc(t("activitiesSub")) + '</p><div class="activity-grid">';
+      '<p class="muted">' + esc(t("activitiesSub")) + '</p><div class="chip-row">';
+    cats.forEach(function (c) {
+      html += '<button class="chip' + (actFilter === c[0] ? " active" : "") +
+        '" data-action="act-filter" data-cat="' + c[0] + '">' + esc(c[1]) + '</button>';
+    });
+    html += '</div><div class="activity-grid">';
     ACTIVITIES.forEach(function (a) {
+      if (actFilter !== "all" && a.category !== actFilter) return;
+      var tier = badgeTier(p.activities[a.id] || 0);
       html += '<button class="activity-card" data-action="activity-open" data-id="' + a.id + '">' +
         '<div class="ico">' + a.icon + '</div><div class="name">' + esc(L(a.name)) + '</div>' +
-        '<div class="stars">' + starsText(p.activities[a.id] || 0) + '</div></button>';
+        '<div class="stars">' + starsText(p.activities[a.id] || 0) + '</div>' +
+        '<div class="card-badge tier-' + tier + '">' + a.badge.icon + ' ' + esc(L(a.badge.name)) +
+        (tier > 0 ? ' · ' + esc(tierName(tier)) : '') + '</div></button>';
     });
     return html + '</div></div>' + bottomNav();
   }
   function startActivity(id) {
     var a = activityById(id);
     activity = { id: id, errors: 0, idx: 0, selected: -1, checked: false, lastWhy: null,
-      phase: (id === "knots" || id === "trail" || id === "morse") ? "learn" : "play",
+      phase: (a.learn || id === "morse" || id === "semaphore") ? "learn" : "play",
       doneSteps: [], stepOrder: [], packSelected: {}, rounds: [] };
     if (a.steps) activity.stepOrder = shuffle(a.steps.map(function (_, i) { return i; }));
     if (id === "morse") {
@@ -709,6 +751,18 @@
       picked.slice(0, 4).forEach(function (e) { mRounds.push(morseRound(e, "decode")); });
       picked.slice(4, 7).forEach(function (e) { mRounds.push(morseRound(e, "encode")); });
       activity.rounds = shuffle(mRounds);
+    }
+    if (a.bins && a.items) { // sorting game: one round per item, choose its bin
+      activity.rounds = shuffle(a.items).map(function (item) {
+        return { item: item, correct: item.bin };
+      });
+    }
+    if (id === "semaphore") {
+      activity.rounds = shuffle(a.letters).slice(0, 7).map(function (entry) {
+        var others = shuffle(a.letters.filter(function (x) { return x.letter !== entry.letter; })).slice(0, 3);
+        var opts = shuffle([entry].concat(others)).map(function (x) { return x.letter; });
+        return { entry: entry, options: opts, correct: opts.indexOf(entry.letter) };
+      });
     }
     if (id === "compass") {
       var dirs = shuffle(a.directions);
@@ -733,9 +787,15 @@
     var gemGain = isNewBest ? stars * 5 : 2;
     addXp(p, xpGain); p.gems += gemGain;
     touchStreak(p);
+    var actDef = activityById(activity.id);
+    var newTier = badgeTier(Math.max(prevBest, stars));
     celebrate = { title: t("activityComplete") + (isNewBest ? " " + t("newBest") : ""),
       xp: xpGain, gems: gemGain, accuracy: stars * 33 + (stars === 3 ? 1 : 0),
-      streak: p.streak, hearts: p.hearts, showReview: false, stars: stars };
+      streak: p.streak, hearts: p.hearts, showReview: false, stars: stars,
+      badge: newTier > badgeTier(prevBest)
+        ? { icon: actDef.badge.icon, name: actDef.badge.name, tier: newTier,
+            upgraded: badgeTier(prevBest) > 0 }
+        : null };
     activity = null; view = "celebrate"; save(); sound("complete"); render();
   }
   function knotSvg(kind) {
@@ -841,6 +901,27 @@
       '<rect x="128" y="156" width="44" height="10" rx="4" fill="#9ca3af"/>' +
       rope + flag + salute + '</svg>';
   }
+  function semaphoreSvg(arms) {
+    var vec = { "6:00": [0, 1], "7:30": [-0.707, 0.707], "9:00": [-1, 0],
+      "10:30": [-0.707, -0.707], "12:00": [0, -1], "1:30": [0.707, -0.707],
+      "3:00": [1, 0], "4:30": [0.707, 0.707] };
+    var cx = 60, cy = 52, len = 40;
+    var armSvg = arms.map(function (pos) {
+      var v = vec[pos] || [0, 1];
+      var x = cx + v[0] * len, y = cy + v[1] * len;
+      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) +
+        '" stroke="#374151" stroke-width="6" stroke-linecap="round"/>' +
+        '<rect x="' + (x - 9).toFixed(1) + '" y="' + (y - 9).toFixed(1) +
+        '" width="18" height="18" rx="3" fill="#dc2626" stroke="#fff" stroke-width="2"/>';
+    }).join("");
+    return '<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="semaphore">' +
+      '<circle cx="60" cy="30" r="13" fill="#f8e3b8"/>' +
+      '<path d="M46 24 q14 -8 28 0 l-2 6 q-12 -5 -24 0 z" fill="#16a34a"/>' +
+      '<line x1="60" y1="44" x2="60" y2="86" stroke="#16a34a" stroke-width="13" stroke-linecap="round"/>' +
+      '<line x1="60" y1="86" x2="46" y2="112" stroke="#374151" stroke-width="8" stroke-linecap="round"/>' +
+      '<line x1="60" y1="86" x2="74" y2="112" stroke="#374151" stroke-width="8" stroke-linecap="round"/>' +
+      armSvg + '</svg>';
+  }
   function compassSvg(highlightId, showLabels) {
     var a = activityById("compass");
     var angles = { N: -90, NE: -45, E: 0, SE: 45, S: 90, SW: 135, W: 180, NW: -135 };
@@ -862,6 +943,12 @@
     return html + '</svg>';
   }
 
+  function activitySub(a) {
+    if (a.sub) return L(a.sub);
+    var key = a.id + "Sub";
+    var val = t(key);
+    return val === key ? "" : val;
+  }
   function activityHeader(a, sub) {
     return '<div class="lesson-top"><button class="close-x" data-action="activity-close" aria-label="close">✕</button>' +
       '<h2 style="flex:1">' + a.icon + ' ' + esc(L(a.name)) + '</h2></div>' +
@@ -898,10 +985,12 @@
     var a = activityById(activity.id);
     var html = "";
     if (a.steps && activity.phase === "play") {
-      html = activityHeader(a, t(activity.id + "Sub"));
+      html = activityHeader(a, activitySub(a));
       var scene = activity.id === "tent" ? tentScene(activity.doneSteps.length)
         : activity.id === "flag" ? flagScene(activity.doneSteps.length, a.steps.length)
-        : fireScene(activity.doneSteps.length);
+        : activity.id === "fire" ? fireScene(activity.doneSteps.length)
+        : '<div class="big-scene-ico">' + a.icon + '</div>' +
+          '<div class="step-progress">' + activity.doneSteps.length + '/' + a.steps.length + '</div>';
       html += '<div class="scene' + (activity.id === "fire" ? "" : " day") + '">' + scene + '</div>';
       if (activity.lastWhy) html += whyCard(activity.lastWhy);
       html += '<div class="step-list">';
@@ -939,20 +1028,48 @@
           : '<div class="morse-big">' + esc(mRound.letter) + '</div>') +
         '</div>';
       html += quizBlock(mQ, "act") + '</div>';
-    } else if ((activity.id === "knots" || activity.id === "trail") && activity.phase === "learn") {
+    } else if (a.learn && activity.phase === "learn") {
       html = activityHeader(a, t("learnFirst"));
       html += '<div class="learn-grid">';
       a.learn.forEach(function (card) {
-        html += '<div class="learn-card">' + knotSvg(card.svg) +
+        html += '<div class="learn-card">' + (card.svg ? knotSvg(card.svg) : '<div class="learn-ico">' + (card.icon || a.icon) + '</div>') +
           '<div class="name">' + esc(L(card.name)) + '</div><div class="use">' + esc(L(card.use)) + '</div></div>';
       });
       html += '</div><button class="btn" data-action="activity-start-quiz">' + esc(t("startQuiz")) + '</button></div>';
-    } else if (activity.id === "knots" || activity.id === "trail" || activity.id === "firstaid" || activity.id === "flag") {
-      html = activityHeader(a, activity.id === "flag" ? t("flagQuizSub") : "");
+    } else if (a.quiz && (activity.phase === "quiz" || activity.phase === "play")) {
+      html = activityHeader(a, activity.id === "flag" ? t("flagQuizSub") : activity.phase === "play" ? activitySub(a) : "");
       if (activity.id === "flag") {
         html += '<div class="scene day">' + flagScene(a.steps.length, a.steps.length) + '</div>';
       }
       html += quizBlock(a.quiz[activity.idx], "act") + '</div>';
+    } else if (activity.id === "semaphore" && activity.phase === "learn") {
+      html = activityHeader(a, activitySub(a));
+      html += '<div class="learn-grid">';
+      a.letters.forEach(function (entry) {
+        html += '<div class="learn-card">' + semaphoreSvg(entry.arms) +
+          '<div class="name">' + esc(entry.letter) + '</div>' +
+          '<div class="use">' + esc(entry.arms.join(" + ")) + '</div></div>';
+      });
+      html += '</div><button class="btn" data-action="activity-start-quiz">' + esc(t("startQuiz")) + '</button></div>';
+    } else if (activity.id === "semaphore") {
+      var sRound = activity.rounds[activity.idx];
+      html = activityHeader(a, "");
+      html += '<div class="morse-display">' + semaphoreSvg(sRound.entry.arms) + '</div>';
+      var sQ = { q: { ar: window.I18N.ar.semaphoreQ, en: window.I18N.en.semaphoreQ },
+        options: { ar: sRound.options, en: sRound.options }, correct: sRound.correct,
+        why: { ar: "الحرف " + sRound.entry.letter + " ذراعاه عند " + sRound.entry.arms.join(" و") + " مثل عقارب الساعة.",
+               en: "The letter " + sRound.entry.letter + " has its arms at " + sRound.entry.arms.join(" and ") + ", like clock hands." } };
+      html += quizBlock(sQ, "act") + '</div>';
+    } else if (a.bins && a.items) {
+      var sortRound = activity.rounds[activity.idx];
+      html = activityHeader(a, activitySub(a));
+      html += '<div class="morse-display"><div class="sort-ico">' + sortRound.item.icon + '</div>' +
+        '<div class="name" style="font-weight:800;font-size:20px">' + esc(L(sortRound.item.name)) + '</div></div>';
+      var sortQ = { q: { ar: window.I18N.ar.sortSub, en: window.I18N.en.sortSub },
+        options: { ar: a.bins.map(function (b) { return b.icon + " " + b.name.ar; }),
+                   en: a.bins.map(function (b) { return b.icon + " " + b.name.en; }) },
+        correct: sortRound.correct, why: sortRound.item.why };
+      html += quizBlock(sortQ, "act") + '</div>';
     } else if (activity.id === "compass") {
       var round = activity.rounds[activity.idx];
       var target = a.directions.filter(function (d) { return d.id === round.dir; })[0];
@@ -1077,6 +1194,7 @@
       case "close-lesson":
         stopTimer(); lesson = null; view = "path"; save(); render(); break;
       case "celebrate-path": view = "path"; render(); break;
+      case "act-filter": actFilter = el.getAttribute("data-cat"); sound("click"); render(); break;
       case "activity-open": startActivity(el.getAttribute("data-id")); break;
       case "activity-close": activity = null; view = "activities"; render(); break;
       case "activity-start-quiz":
@@ -1090,9 +1208,10 @@
           activity.doneSteps.push(stepIdx); activity.lastWhy = null; sound("correct");
           if (activity.doneSteps.length >= stepAct.steps.length) {
             render();
-            if (activity.id === "flag" && activity.phase === "play") {
+            if (stepAct.quiz && activity.phase === "play") {
+              var doneId = activity.id;
               setTimeout(function () {
-                if (!activity || activity.id !== "flag") return;
+                if (!activity || activity.id !== doneId) return;
                 activity.phase = "quiz"; activity.idx = 0;
                 activity.selected = -1; activity.checked = false; render();
               }, 650);
@@ -1117,7 +1236,7 @@
         if (activity.id === "compass") {
           var round = activity.rounds[activity.idx];
           q = { correct: round.options.indexOf(round.dir) };
-        } else if (activity.id === "morse") {
+        } else if (activity.rounds && activity.rounds.length) {
           q = { correct: activity.rounds[activity.idx].correct };
         } else q = a.quiz[activity.idx];
         activity.checked = true;
@@ -1126,7 +1245,7 @@
         render(); break;
       }
       case "act-continue": {
-        var total = (activity.id === "compass" || activity.id === "morse")
+        var total = (activity.rounds && activity.rounds.length)
           ? activity.rounds.length : activityById(activity.id).quiz.length;
         activity.idx++; activity.selected = -1; activity.checked = false;
         if (activity.idx >= total) finishActivity(); else render();

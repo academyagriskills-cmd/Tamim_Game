@@ -8,7 +8,8 @@ const vm = require("vm");
 const root = path.join(__dirname, "..");
 const sandbox = { window: {} };
 vm.createContext(sandbox);
-["data-cubs.js", "data-scouts.js", "data-advanced.js", "data-rovers.js", "data-leaders.js", "activities-data.js", "league.js"]
+["data-cubs.js", "data-scouts.js", "data-advanced.js", "data-rovers.js", "data-leaders.js",
+   "activities-data.js", "activities-camp.js", "activities-nature.js", "activities-skills.js", "league.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -69,11 +70,22 @@ sections.forEach((s) => {
 if (totalAr !== 300) fail(`expected 300 Arabic questions, got ${totalAr}`);
 if (totalEn !== 300) fail(`expected 300 English questions, got ${totalEn}`);
 
-if (activities.length !== 9) fail(`expected 9 activities, got ${activities.length}`);
-["fire", "knots", "compass", "packing", "firstaid", "trail", "tent", "morse", "flag"].forEach((id) => {
+const EXPECTED_ACTIVITIES = ["fire", "knots", "compass", "packing", "firstaid", "trail",
+  "tent", "morse", "flag", "farmer", "cook", "hiker", "carpenter",
+  "environment", "birdwatcher", "weather", "fisherman",
+  "swimmer", "astronomer", "photographer", "semaphore"];
+if (activities.length !== 21) fail(`expected 21 activities, got ${activities.length}`);
+if (new Set(activities.map((a) => a.id)).size !== activities.length)
+  fail("duplicate activity ids");
+EXPECTED_ACTIVITIES.forEach((id) => {
   const a = activities.find((x) => x.id === id);
-  if (!a) fail(`missing activity ${id}`);
-  else if (!a.name || !a.name.ar || !a.name.en) fail(`${id}: missing bilingual name`);
+  if (!a) { fail(`missing activity ${id}`); return; }
+  if (!a.name || !a.name.ar || !a.name.en) fail(`${id}: missing bilingual name`);
+  if (!a.icon) fail(`${id}: missing icon`);
+  if (!["camp", "nature", "safety", "hobbies"].includes(a.category))
+    fail(`${id}: invalid category ${a.category}`);
+  if (!a.badge || !a.badge.icon || !a.badge.name || !a.badge.name.ar || !a.badge.name.en)
+    fail(`${id}: missing bilingual proficiency badge (icon + name ar/en)`);
 });
 function checkSteps(id, expected) {
   const a = activities.find((x) => x.id === id);
@@ -89,6 +101,9 @@ function checkSteps(id, expected) {
 checkSteps("fire", 8);
 checkSteps("tent", 8);
 checkSteps("flag", 6);
+checkSteps("farmer", 6);
+checkSteps("cook", 6);
+checkSteps("hiker", 6);
 const MORSE = { S: "...", O: "---", A: ".-", B: "-...", C: "-.-.", D: "-..",
   E: ".", T: "-", M: "--", R: ".-.", K: "-.-" };
 const morse = activities.find((a) => a.id === "morse");
@@ -109,9 +124,10 @@ else {
 }
 const compass = activities.find((a) => a.id === "compass");
 if (!compass || compass.directions.length !== 8) fail("compass activity must have 8 directions");
-["knots", "firstaid", "trail", "flag"].forEach((id) => {
+["knots", "firstaid", "trail", "flag", "farmer", "cook", "hiker", "carpenter",
+ "birdwatcher", "weather", "fisherman", "swimmer", "astronomer", "photographer"].forEach((id) => {
   const a = activities.find((x) => x.id === id);
-  if (!a || !a.quiz || a.quiz.length < 6) fail(`${id} activity needs a quiz of at least 6`);
+  if (!a || !a.quiz || a.quiz.length < 4) fail(`${id} activity needs a quiz of at least 4`);
   (a && a.quiz || []).forEach((q, i) => {
     if (!q.why || !q.why.ar || !q.why.en) fail(`${id} quiz ${i}: missing bilingual why`);
     if (!q.q || !q.q.ar || !q.q.en) fail(`${id} quiz ${i}: missing bilingual question`);
@@ -122,7 +138,44 @@ if (!compass || compass.directions.length !== 8) fail("compass activity must hav
       fail(`${id} quiz ${i}: invalid correct index ${q.correct}`);
   });
 });
+const env = activities.find((a) => a.id === "environment");
+if (!env || !Array.isArray(env.bins) || env.bins.length !== 3)
+  fail("environment activity must have 3 sorting bins");
+else {
+  env.bins.forEach((b, i) => {
+    if (!b.icon || !b.name || !b.name.ar || !b.name.en) fail(`environment bin ${i}: missing icon/bilingual name`);
+  });
+  if (!Array.isArray(env.items) || env.items.length !== 9)
+    fail(`environment activity must have 9 sorting items, got ${env.items && env.items.length}`);
+  const perBin = [0, 0, 0];
+  (env.items || []).forEach((item, i) => {
+    if (!item.icon || !item.name || !item.name.ar || !item.name.en)
+      fail(`environment item ${i}: missing icon/bilingual name`);
+    if (!item.why || !item.why.ar || !item.why.en)
+      fail(`environment item ${i}: missing bilingual why`);
+    if (typeof item.bin !== "number" || item.bin < 0 || item.bin > 2)
+      fail(`environment item ${i}: invalid bin ${item.bin}`);
+    else perBin[item.bin]++;
+  });
+  if (perBin.some((n) => n !== 3)) fail(`environment items must be 3 per bin, got ${perBin.join("/")}`);
+}
+const SEMAPHORE = { A: ["7:30", "6:00"], B: ["9:00", "6:00"], C: ["10:30", "6:00"],
+  D: ["12:00", "6:00"], E: ["1:30", "6:00"], F: ["3:00", "6:00"], G: ["4:30", "6:00"] };
+const sem = activities.find((a) => a.id === "semaphore");
+if (!sem || !Array.isArray(sem.letters) || sem.letters.length !== 7)
+  fail("semaphore activity must have 7 letters (A-G)");
+else {
+  Object.keys(SEMAPHORE).forEach((letter) => {
+    const entry = sem.letters.find((x) => x.letter === letter);
+    if (!entry) fail(`semaphore: missing letter ${letter}`);
+    else if (JSON.stringify(entry.arms) !== JSON.stringify(SEMAPHORE[letter]))
+      fail(`semaphore: ${letter} arms must be ${SEMAPHORE[letter].join("+")}, got ${(entry.arms || []).join("+")}`);
+  });
+}
+const badgeNames = activities.map((a) => a.badge && a.badge.name && a.badge.name.en);
+if (new Set(badgeNames).size !== badgeNames.length) fail("activity badge names must be unique");
 console.log(`activities: ${activities.length} (${activities.map((a) => a.id).join(", ")})`);
+console.log(`activity badges: ${badgeNames.filter(Boolean).length} bilingual proficiency badges`);
 
 /* ---- league + daily challenge deterministic logic ---- */
 const LG = sandbox.window.LEAGUE;

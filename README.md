@@ -17,13 +17,26 @@ age sections, in Arabic and English.
   **300 questions in Arabic and the same 300 in English** (60 per section:
   6 units × 10 questions, 2 lessons per unit), with 2 treasure chests and a
   timed final challenge on each path.
-- **9 نشاطات كشفية تفاعلية**: إشعال نار المخيم، العقد الكشفية، البوصلة
-  والاتجاهات، حقيبة المخيم، الإسعافات الأولية، علامات الطريق، نصب الخيمة،
-  شفرة مورس (تعلّم وفكّ تشفير وترميز مع إشارات صوتية)، ورفع العلم.
-  **9 interactive scout activities**: campfire lighting, scout knots,
-  compass & directions, camp packing, first aid, trail signs, pitching a
-  tent, Morse code (learn, decode and encode with audio beeps), and raising
-  the flag.
+- **21 نشاطاً كشفياً تفاعلياً** في أربع فئات (مهارات المخيم، الطبيعة،
+  السلامة، هوايات): إشعال نار المخيم، العقد، البوصلة، حقيبة المخيم،
+  الإسعافات الأولية، علامات الطريق، نصب الخيمة، شفرة مورس، رفع العلم،
+  المزارع، طباخ المخيم، الرحالة، النجار، حامي البيئة (فرز النفايات)،
+  مراقب الطيور، راصد الطقس، صياد السمك، السباح، الفلكي، المصور،
+  وإشارات الأعلام (سيمافور).
+  **21 interactive scout activities** in four categories (Camp Skills,
+  Nature, Safety, Hobbies): campfire lighting, knots, compass, camp
+  packing, first aid, trail signs, tent pitching, Morse code, flag
+  raising, Farmer, Camp Cook, Hiker, Carpenter, Environment Guardian
+  (waste sorting), Birdwatcher, Weather Watcher, Fisherman, Swimmer,
+  Astronomer, Photographer, and Semaphore Signals.
+- **شارة كشفية لكل نشاط** (مثل شارة إشعال النار وشارة المزارع): نجمة واحدة
+  للبرونزية، نجمتان للفضية، وثلاث نجوم للذهبية، بحسب أفضل نتيجة في
+  مرحلتك. تجد مجموعة الشارات في تبويب «الأوسمة»، وتظهر شارة كل نشاط
+  ومستواها على بطاقته في تبويب النشاطات.
+  **A scout badge for every activity** (e.g. Fire Lighting Badge, Farmer
+  Badge): 1 star for bronze, 2 for silver, 3 for gold, based on your best
+  score in your section. See the badge collection in the Badges tab;
+  each activity card also shows its badge and tier.
 - بطاقة **«لماذا؟»** من سطر واحد بعد كل خطأ، و**«مراجعة الأخطاء»** هي أسرع
   طريقة لاستعادة القلوب: كل إجابة صحيحة في المراجعة تعيد قلباً فوراً ومجاناً.
   A one-line **"Why?"** card after every mistake, and **Mistakes Review** is
@@ -82,7 +95,10 @@ js/data-scouts.js       أسئلة الكشاف والمرشدات / Scouts & Gu
 js/data-advanced.js     أسئلة المتقدم والمتقدمات / Advanced questions
 js/data-rovers.js       أسئلة الجوالة والجوالات / Rovers questions
 js/data-leaders.js      أسئلة القادة والقائدات / Leaders questions
-js/activities-data.js   بيانات النشاطات التسعة / the 9 activities' data
+js/activities-data.js   بيانات النشاطات التسعة الأولى / first 9 activities' data
+js/activities-camp.js   المزارع، الطباخ، الرحالة، النجار / Farmer, Cook, Hiker, Carpenter
+js/activities-nature.js حامي البيئة، الطيور، الطقس، صيد السمك / Environment, Birds, Weather, Fishing
+js/activities-skills.js السباح، الفلكي، المصور، السيمافور / Swimmer, Astronomer, Photographer, Semaphore
 js/league.js            منطق الدوري الأسبوعي والتحدي اليومي / weekly league + daily challenge logic
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script

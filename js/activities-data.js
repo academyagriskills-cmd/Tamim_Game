@@ -1,9 +1,10 @@
-/* Data for the 9 interactive scout activities. All text bilingual (ar/en),
+/* Data for the first 9 interactive scout activities (12 more in activities-*.js). All text bilingual (ar/en),
    every mistake explanation is a one-line «لماذا؟» / "Why?" card. */
 window.ACTIVITIES = [
   {
     id: "fire", icon: "🔥",
     name: { ar: "إشعال نار المخيم", en: "Lighting the Campfire" },
+    category: "camp", badge: { icon: "🔥", name: { ar: "شارة إشعال النار", en: "Fire Lighting Badge" } },
     steps: [
       { text: { ar: "اختر مكاناً آمناً بعيداً عن الخيام والأشجار، وتأكد من إذن القائد واتجاه الريح", en: "Choose a safe spot away from tents and trees, check the leader's permission and the wind" },
         why: { ar: "الشرارات تطير مع الريح، فالمكان البعيد عن الخيام والأشجار يمنع انتشار النار.", en: "Sparks fly with the wind, so a spot far from tents and trees stops fire spreading." } },
@@ -26,6 +27,7 @@ window.ACTIVITIES = [
   {
     id: "knots", icon: "🪢",
     name: { ar: "العقد الكشفية", en: "Scout Knots" },
+    category: "camp", badge: { icon: "🪢", name: { ar: "شارة العقد", en: "Knots Badge" } },
     learn: [
       { svg: "reef", name: { ar: "العقدة المربعة (الأفقية)", en: "Reef (square) knot" },
         use: { ar: "تربط حبلين من نفس السماكة، مثل ربط منديل أو ضمادة.", en: "Joins two ropes of the same thickness, like tying a scarf or a bandage." } },
@@ -60,6 +62,7 @@ window.ACTIVITIES = [
   {
     id: "compass", icon: "🧭",
     name: { ar: "البوصلة والاتجاهات", en: "Compass & Directions" },
+    category: "nature", badge: { icon: "🧭", name: { ar: "شارة البوصلة", en: "Compass Badge" } },
     directions: [
       { id: "N",  name: { ar: "الشمال", en: "North" },       why: { ar: "إبرة البوصلة تشير دائماً إلى الشمال، فهو مرجعنا لبقية الاتجاهات.", en: "The compass needle always points north, so it is our reference for all other directions." } },
       { id: "NE", name: { ar: "الشمال الشرقي", en: "North-East" }, why: { ar: "الشمال الشرقي يقع في المنتصف تماماً بين الشمال والشرق.", en: "North-east sits exactly halfway between north and east." } },
@@ -74,6 +77,7 @@ window.ACTIVITIES = [
   {
     id: "packing", icon: "🎒",
     name: { ar: "حقيبة المخيم", en: "Camp Packing" },
+    category: "camp", badge: { icon: "🎒", name: { ar: "شارة التجهيز", en: "Camp Packing Badge" } },
     items: [
       { icon: "💧", useful: true,  name: { ar: "قارورة ماء", en: "Water bottle" }, why: { ar: "الماء ضروري للشرب والترطيب طوال يوم المخيم.", en: "Water is essential for drinking and staying hydrated all camp day." } },
       { icon: "⛺", useful: true,  name: { ar: "خيمة", en: "Tent" }, why: { ar: "الخيمة مأواك للنوم والحماية من الريح والمطر.", en: "The tent is your shelter for sleeping and protection from wind and rain." } },
@@ -94,6 +98,7 @@ window.ACTIVITIES = [
   {
     id: "firstaid", icon: "⛑️",
     name: { ar: "الإسعافات الأولية", en: "First Aid" },
+    category: "safety", badge: { icon: "⛑️", name: { ar: "شارة الإسعافات", en: "First Aid Badge" } },
     quiz: [
       { q: { ar: "جرح صديقك في يده وينزف. ما أول ما تفعله؟", en: "Your friend cut his hand and it is bleeding. What do you do first?" },
         options: { ar: ["أضع التراب على الجرح", "أضغط على الجرح بقطعة قماش نظيفة وأرفع اليد", "أغسل الجرح بماء متسخ", "أتركه دون فعل شيء"], en: ["Put soil on the wound", "Press the wound with a clean cloth and raise the hand", "Wash it with dirty water", "Leave it and do nothing"] }, correct: 1,
@@ -118,6 +123,7 @@ window.ACTIVITIES = [
   {
     id: "trail", icon: "🪨",
     name: { ar: "علامات الطريق", en: "Trail Signs" },
+    category: "nature", badge: { icon: "🪨", name: { ar: "شارة علامات الطريق", en: "Trail Signs Badge" } },
     learn: [
       { svg: "arrow", name: { ar: "سهم من الحجارة", en: "Stone arrow" },
         use: { ar: "يعني: اتبع هذا الاتجاه، الطريق من هنا.", en: "Means: follow this direction, the way is here." } },
@@ -154,6 +160,7 @@ window.ACTIVITIES = [
   {
     id: "tent", icon: "⛺",
     name: { ar: "نصب الخيمة", en: "Pitching a Tent" },
+    category: "camp", badge: { icon: "⛺", name: { ar: "شارة نصب الخيمة", en: "Tent Pitching Badge" } },
     steps: [
       { text: { ar: "اختر أرضاً مستوية جافة بعيدة عن الأغصان الميتة ومجاري الماء والنار", en: "Choose flat, dry ground away from dead branches, water channels and fire" },
         why: { ar: "الأرض المستوية الجافة مريحة للنوم، والبعد عن المخاطر يحمي الخيمة ومن فيها.", en: "Flat dry ground is comfortable to sleep on, and distance from hazards protects the tent and everyone in it." } },
@@ -176,6 +183,7 @@ window.ACTIVITIES = [
   {
     id: "morse", icon: "📡",
     name: { ar: "شفرة مورس", en: "Morse Code" },
+    category: "hobbies", badge: { icon: "📡", name: { ar: "شارة شفرة مورس", en: "Morse Code Badge" } },
     letters: [
       { letter: "S", code: "..." }, { letter: "O", code: "---" },
       { letter: "A", code: ".-" }, { letter: "B", code: "-..." },
@@ -190,6 +198,7 @@ window.ACTIVITIES = [
   {
     id: "flag", icon: "🇩🇿",
     name: { ar: "رفع العلم", en: "Raising the Flag" },
+    category: "camp", badge: { icon: "🇩🇿", name: { ar: "شارة رفع العلم", en: "Flag Raising Badge" } },
     steps: [
       { text: { ar: "حضّر العلم مطوياً باحترام وافحصه للتأكد من نظافته وسلامته", en: "Prepare the flag folded respectfully and check it is clean and undamaged" },
         why: { ar: "العلم رمز الوطن، فنفحصه قبل الرفع حتى يليق به أن يرفرف نظيفاً سليماً.", en: "The flag is the nation's symbol, so we check it first so it flies clean and whole." } },
