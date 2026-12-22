@@ -11,7 +11,8 @@ vm.createContext(sandbox);
 ["data-cubs.js", "data-scouts.js", "data-advanced.js", "data-rovers.js", "data-leaders.js",
    "activities-data.js", "activities-camp.js", "activities-nature.js", "activities-skills.js",
    "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js",
-   "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js"]
+   "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
+   "anthems-data.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -244,6 +245,47 @@ else {
   });
   console.log("daily challenge: 5 seeded questions per section/day, no duplicates");
 }
+
+/* ---- anthems: 6 original bilingual songs with melodies ---- */
+const anthems = sandbox.window.ANTHEMS || [];
+const EXPECTED_ANTHEMS = ["march", "campfire", "stars", "flag", "nature", "handinhand"];
+if (anthems.length !== 6) fail(`expected 6 anthems, got ${anthems.length}`);
+if (new Set(anthems.map((a) => a.id)).size !== anthems.length) fail("duplicate anthem ids");
+EXPECTED_ANTHEMS.forEach((id) => {
+  const song = anthems.find((x) => x.id === id);
+  if (!song) { fail(`missing anthem ${id}`); return; }
+  if (!song.icon) fail(`${id}: missing icon`);
+  if (!song.title || !song.title.ar || !song.title.en) fail(`${id}: missing bilingual title`);
+  if (typeof song.bpm !== "number" || song.bpm < 50 || song.bpm > 160)
+    fail(`${id}: bpm ${song.bpm} outside 50..160`);
+  ["ar", "en"].forEach((lang) => {
+    const lines = song.lines && song.lines[lang];
+    if (!Array.isArray(lines) || lines.length < 8 || lines.length > 12)
+      fail(`${id}: ${lang} lyrics must have 8-12 lines, got ${lines && lines.length}`);
+    else if (lines.some((l) => !String(l).trim())) fail(`${id}: empty ${lang} lyric line`);
+  });
+  if (song.lines && song.lines.ar && song.lines.en &&
+      song.lines.ar.length !== song.lines.en.length)
+    fail(`${id}: ar/en lyric line counts differ`);
+  if (!Array.isArray(song.melody) || !song.lines || song.melody.length !== song.lines.ar.length)
+    fail(`${id}: melody must have one note row per lyric line`);
+  (song.melody || []).forEach((row, li) => {
+    if (!Array.isArray(row) || !row.length) fail(`${id} melody line ${li}: empty`);
+    (row || []).forEach((note, ni) => {
+      if (!Array.isArray(note) || note.length !== 2)
+        fail(`${id} melody line ${li} note ${ni}: must be [frequency, beats]`);
+      else {
+        if (typeof note[0] !== "number" || note[0] < 100 || note[0] > 1200)
+          fail(`${id} melody line ${li} note ${ni}: frequency ${note[0]} outside 100..1200 Hz`);
+        if (typeof note[1] !== "number" || note[1] < 0.25 || note[1] > 3)
+          fail(`${id} melody line ${li} note ${ni}: beats ${note[1]} outside 0.25..3`);
+      }
+    });
+  });
+});
+const melodyKeys = anthems.map((a) => JSON.stringify(a.melody));
+if (new Set(melodyKeys).size !== melodyKeys.length) fail("anthem melodies must be distinct");
+console.log(`anthems: ${anthems.length} original bilingual songs (${anthems.map((a) => a.id).join(", ")})`);
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

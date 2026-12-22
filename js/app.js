@@ -8,6 +8,7 @@
 
   var SECTIONS = (window.SECTIONS || []).slice().sort(function (a, b) { return a.order - b.order; });
   var ACTIVITIES = window.ACTIVITIES || [];
+  var ANTHEMS = window.ANTHEMS || [];
 
   /* ---------------- state ---------------- */
   function defaultProg() {
@@ -18,7 +19,7 @@
       mistakes: [], activities: {}, reviewsCleared: 0,
       weekKey: null, weeklyXp: 0, tier: 0, lastWeekRank: null,
       leagueTop3: false, leagueFirst: false,
-      daily: null, dailyCount: 0
+      daily: null, dailyCount: 0, anthems: {}
     };
   }
   function loadState() {
@@ -46,6 +47,7 @@
     if (!state.sectionId) return defaultProg();
     if (!state.sections[state.sectionId]) state.sections[state.sectionId] = defaultProg();
     var p = state.sections[state.sectionId];
+    if (!p.anthems || typeof p.anthems !== "object") p.anthems = {};
     ensureLeague(p);
     regenHearts(p);
     return p;
@@ -221,6 +223,9 @@
   var celebrate = null;   // celebration payload
   var timerId = null;
   var actFilter = "all"; // activities hub category filter
+  var anthemId = null;   // open anthem song id
+  var anthemSession = null; // {id, mode, line, timers:[], oscs:[]} while audio plays
+  var anthemMsg = null;  // status/reward message on the anthem screen
 
   function setDir() {
     document.documentElement.lang = lang();
@@ -245,8 +250,9 @@
       ["badges", "🏅", t("badges")], ["profile", "👤", t("profile")]
     ];
     var html = '<nav class="bottomnav">';
+    var navView = (view === "anthems" || view === "anthem") ? "activities" : view;
     items.forEach(function (it) {
-      html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (view === it[0] ? "active" : "") + '">' +
+      html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (navView === it[0] ? "active" : "") + '">' +
         '<span class="ico">' + it[1] + '</span>' + esc(it[2]) + '</button>';
     });
     html += '<button data-action="lang"><span class="ico">🌐</span>' + esc(t("langBtn")) + '</button>';
@@ -674,7 +680,7 @@
       '<div class="stat-box"><div class="v">⭐ ' + p.xp + '</div><div class="l">' + esc(t("totalXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">💎 ' + p.gems + '</div><div class="l">' + esc(t("totalGems")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🔥 ' + p.streak + '</div><div class="l">' + esc(t("currentStreak")) + '</div></div>' +
-      '<div class="stat-box"><div class="v">📚 ' + Object.keys(p.completed).length + '/12</div><div class="l">' + esc(t("lessonsDone")) + '</div></div>' +
+      '<div class="stat-box"><div class="v">📚 ' + Object.keys(p.completed).length + '/' + lessonCount(s) + '</div><div class="l">' + esc(t("lessonsDone")) + '</div></div>' +
       '<div class="stat-box"><div class="v">❤️ ' + p.hearts + '/' + MAX_HEARTS + '</div><div class="l">' + esc(t("heartsTitle")) + '</div></div>' +
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
@@ -712,7 +718,11 @@
     var cats = [["all", t("catAll")], ["camp", t("catCamp")], ["nature", t("catNature")],
       ["safety", t("catSafety")], ["hobbies", t("catHobbies")]];
     var html = topbar() + '<div class="main"><h2>🏕️ ' + esc(t("activitiesTitle")) + '</h2>' +
-      '<p class="muted">' + esc(t("activitiesSub")) + '</p><div class="chip-row">';
+      '<p class="muted">' + esc(t("activitiesSub")) + '</p>' +
+      '<button class="anthems-banner" data-action="anthems-open">' +
+      '<span class="ico">🎵</span><span class="txt"><b>' + esc(t("anthemsTitle")) + '</b>' +
+      '<small>' + esc(t("anthemsBannerSub")) + '</small></span><span class="go">›</span></button>' +
+      '<div class="chip-row">';
     cats.forEach(function (c) {
       html += '<button class="chip' + (actFilter === c[0] ? " active" : "") +
         '" data-action="act-filter" data-cat="' + c[0] + '">' + esc(c[1]) + '</button>';
@@ -1124,8 +1134,172 @@
     return html;
   }
 
+  /* ---------------- anthems (readable + audible songs) ---------------- */
+  function anthemById(id) {
+    for (var i = 0; i < ANTHEMS.length; i++) if (ANTHEMS[i].id === id) return ANTHEMS[i];
+    return null;
+  }
+  function renderAnthems() {
+    var p = prog();
+    var html = topbar() + '<div class="main"><h2>🎵 ' + esc(t("anthemsTitle")) + '</h2>' +
+      '<p class="muted">' + esc(t("anthemsSub")) + '</p><div class="anthem-list">';
+    ANTHEMS.forEach(function (song) {
+      var done = !!p.anthems[song.id];
+      html += '<button class="anthem-card" data-action="anthem-open" data-id="' + song.id + '">' +
+        '<span class="ico">' + song.icon + '</span><span class="txt">' +
+        '<b>' + esc(L(song.title)) + '</b>' +
+        '<small>' + esc(song.lines[lang()][0]) + '…</small>' +
+        (done ? '<span class="song-chip">' + esc(t("songEarnedChip")) + '</span>' : '') +
+        '</span><span class="go">›</span></button>';
+    });
+    return html + '</div></div>' + bottomNav();
+  }
+  function renderAnthem() {
+    var p = prog(), song = anthemById(anthemId);
+    if (!song) { view = "anthems"; return renderAnthems(); }
+    var playing = !!(anthemSession && anthemSession.id === song.id);
+    var html = topbar() + '<div class="main">' +
+      '<button class="back-btn" data-action="anthems-open">' + esc(t("backToAnthems")) + '</button>' +
+      '<div class="anthem-head"><div class="ico">' + song.icon + '</div>' +
+      '<h2>' + esc(L(song.title)) + '</h2>' +
+      '<p class="muted">' + esc(p.anthems[song.id] ? t("songEarnedChip") : t("songRewardHint")) + '</p></div>';
+    if (playing) {
+      html += '<button class="btn danger" data-action="anthem-stop">⏹ ' + esc(t("stopAudio")) + '</button>';
+    } else {
+      html += '<div class="anthem-controls">' +
+        '<button class="btn" data-action="anthem-melody">🎵 ' + esc(t("playMelody")) + '</button>' +
+        '<button class="btn secondary" data-action="anthem-read">🔊 ' + esc(t("readAloud")) + '</button></div>';
+    }
+    if (anthemMsg) html += '<div class="anthem-msg">' + esc(anthemMsg) + '</div>';
+    html += '<div class="anthem-lyrics">';
+    song.lines[lang()].forEach(function (line, i) {
+      var active = playing && anthemSession.line === i;
+      html += '<p class="anthem-line' + (active ? " active" : "") + '" data-line="' + i + '">' +
+        esc(line) + '</p>';
+    });
+    return html + '</div></div>' + bottomNav();
+  }
+  function highlightAnthemLine(idx) {
+    if (anthemSession) anthemSession.line = idx;
+    try {
+      var els = document.querySelectorAll(".anthem-line");
+      for (var i = 0; i < els.length; i++) {
+        if (els[i].classList) {
+          if (i === idx) els[i].classList.add("active");
+          else els[i].classList.remove("active");
+        }
+      }
+    } catch (e) { /* highlight is decorative */ }
+  }
+  function stopAnthemAudio() {
+    if (!anthemSession) return;
+    var sess = anthemSession;
+    anthemSession = null;
+    (sess.timers || []).forEach(function (id) { clearTimeout(id); });
+    (sess.oscs || []).forEach(function (o) { try { o.stop(); } catch (e) { /* already stopped */ } });
+    if (sess.mode === "tts" && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    }
+  }
+  function finishAnthem(song) {
+    var p = prog();
+    anthemSession = null;
+    if (!p.anthems[song.id]) {
+      p.anthems[song.id] = true;
+      addXp(p, 5);
+      touchStreak(p);
+      anthemMsg = t("songRewardDone");
+    } else {
+      anthemMsg = t("songRewardAlready");
+    }
+    save();
+    render(true);
+  }
+  function playAnthemMelody(song) {
+    stopAnthemAudio();
+    anthemMsg = null;
+    if (!state.sound) { anthemMsg = t("soundMutedNote"); render(true); return; }
+    var ctx;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      ctx = audioCtx;
+      if (ctx.resume) ctx.resume();
+    } catch (e) { anthemMsg = t("ttsUnavailable"); render(true); return; }
+    var beat = 60 / (song.bpm || 96);
+    var sess = { id: song.id, mode: "melody", line: 0, timers: [], oscs: [] };
+    anthemSession = sess;
+    var at = ctx.currentTime + 0.05;
+    var elapsedMs = 50;
+    song.melody.forEach(function (lineNotes, li) {
+      var lineStartMs = elapsedMs;
+      sess.timers.push(setTimeout(function () {
+        if (anthemSession === sess) highlightAnthemLine(li);
+      }, lineStartMs));
+      lineNotes.forEach(function (note) {
+        var freq = note[0], dur = note[1] * beat;
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "triangle"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.16, at + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(at); o.stop(at + dur + 0.02);
+        sess.oscs.push(o);
+        at += dur;
+        elapsedMs += dur * 1000;
+      });
+      at += 0.18; elapsedMs += 180;
+    });
+    sess.timers.push(setTimeout(function () {
+      if (anthemSession === sess) finishAnthem(song);
+    }, elapsedMs + 60));
+    render(true);
+    highlightAnthemLine(0);
+  }
+  function readAnthemAloud(song) {
+    stopAnthemAudio();
+    anthemMsg = null;
+    if (!state.sound) { anthemMsg = t("soundMutedNote"); render(true); return; }
+    var synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== "function") {
+      anthemMsg = t("ttsUnavailable"); render(true); return;
+    }
+    var wantLang = lang() === "ar" ? "ar-DZ" : "en-US";
+    var prefix = wantLang.slice(0, 2);
+    var voice = null;
+    try {
+      var voices = synth.getVoices ? synth.getVoices() : [];
+      for (var i = 0; i < voices.length; i++) {
+        if (voices[i].lang && voices[i].lang.toLowerCase().indexOf(prefix) === 0) { voice = voices[i]; break; }
+      }
+      if (voices.length && !voice) { anthemMsg = t("ttsUnavailable"); render(true); return; }
+    } catch (e) { /* try speaking anyway */ }
+    var lines = song.lines[lang()];
+    var sess = { id: song.id, mode: "tts", line: 0, timers: [], oscs: [] };
+    anthemSession = sess;
+    render(true);
+    var speakLine = function (idx) {
+      if (anthemSession !== sess) return;
+      if (idx >= lines.length) { finishAnthem(song); return; }
+      highlightAnthemLine(idx);
+      var u = new window.SpeechSynthesisUtterance(lines[idx]);
+      u.lang = wantLang;
+      u.rate = 0.92;
+      if (voice) u.voice = voice;
+      u.onend = function () { speakLine(idx + 1); };
+      u.onerror = function () {
+        if (anthemSession !== sess) return;
+        anthemSession = null;
+        anthemMsg = t("ttsUnavailable");
+        render(true);
+      };
+      try { synth.speak(u); } catch (e) { u.onerror(); }
+    };
+    speakLine(0);
+  }
+
   /* ---------------- render root ---------------- */
-  function render() {
+  function render(keepScroll) {
     setDir();
     var app = document.getElementById("app");
     if (view === "sections" || !section()) app.innerHTML = renderSections();
@@ -1137,7 +1311,9 @@
     else if (view === "lesson") app.innerHTML = renderLesson();
     else if (view === "activity") app.innerHTML = renderActivity();
     else if (view === "celebrate") app.innerHTML = renderCelebrate();
-    window.scrollTo(0, 0);
+    else if (view === "anthems") app.innerHTML = renderAnthems();
+    else if (view === "anthem") app.innerHTML = renderAnthem();
+    if (!keepScroll) window.scrollTo(0, 0);
   }
 
   /* ---------------- events ---------------- */
@@ -1148,13 +1324,26 @@
     var p = section() ? prog() : null;
     switch (action) {
       case "lang":
+        stopAnthemAudio();
         state.lang = lang() === "ar" ? "en" : "ar";
         state.langToggled = true; save(); sound("click"); render(); break;
       case "choose-section":
         state.sectionId = el.getAttribute("data-id"); prog(); save();
         view = "path"; sound("click"); render(); break;
       case "nav":
+        stopAnthemAudio();
         view = el.getAttribute("data-view"); sound("click"); render(); break;
+      case "anthems-open":
+        stopAnthemAudio(); anthemMsg = null;
+        view = "anthems"; sound("click"); render(); break;
+      case "anthem-open":
+        stopAnthemAudio(); anthemMsg = null;
+        anthemId = el.getAttribute("data-id");
+        view = "anthem"; sound("click"); render(); break;
+      case "anthem-melody": playAnthemMelody(anthemById(anthemId)); break;
+      case "anthem-read": readAnthemAloud(anthemById(anthemId)); break;
+      case "anthem-stop":
+        stopAnthemAudio(); anthemMsg = null; render(true); break;
       case "stat-hearts": showHeartsModal(); break;
       case "modal-close": closeModal(); break;
       case "modal-back": if (ev.target === el) closeModal(); break;
@@ -1290,6 +1479,7 @@
       case "pack-continue": finishActivity(); break;
       case "change-section": view = "sections"; render(); break;
       case "sound-toggle":
+        if (state.sound) stopAnthemAudio();
         state.sound = !state.sound; save(); render(); if (state.sound) sound("click"); break;
       case "reset":
         showModal('<h3>🗑️ ' + esc(t("resetSection")) + '</h3><p>' + esc(t("resetConfirm")) + '</p>' +

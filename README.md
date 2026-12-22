@@ -45,6 +45,17 @@ age sections, in Arabic and English.
   Badge): 1 star for bronze, 2 for silver, 3 for gold, based on your best
   score in your section. See the badge collection in the Badges tab;
   each activity card also shows its badge and tier.
+- **6 أناشيد كشفية مقروءة ومسموعة** (في تبويب النشاطات): «هيا بنا يا
+  كشاف»، «نار المخيم»، «تحت النجوم»، «علم بلادي»، «صديق الطبيعة»،
+  و«يداً بيد» — كلمات وألحان أصلية كُتبت لهذه اللعبة. اقرأ الكلمات،
+  أو استمع للحن مع تمييز السطر الحالي، أو دع اللعبة تقرأها بصوت عالٍ
+  (حسب أصوات جهازك)، واربح +5 نقاط XP أول مرة تنهي فيها كل نشيد.
+  **6 scout anthems to read and hear** (in the Activities tab):
+  "Come On, Scout", "The Campfire", "Under the Stars", "My Country's
+  Flag", "Friend of Nature", and "Hand in Hand" — original words and
+  tunes written for this game. Read the lyrics, play the melody with
+  karaoke line highlighting, or hear them read aloud (device voices
+  permitting), and earn +5 XP the first time you finish each song.
 - بطاقة **«لماذا؟»** من سطر واحد بعد كل خطأ، و**«مراجعة الأخطاء»** هي أسرع
   طريقة لاستعادة القلوب: كل إجابة صحيحة في المراجعة تعيد قلباً فوراً ومجاناً.
   A one-line **"Why?"** card after every mistake, and **Mistakes Review** is
@@ -114,6 +125,7 @@ js/activities-arts.js    الموسيقي، الرسام، الخياط، الص
 js/activities-earth.js   البستاني، الأشجار، الجيولوجي، المؤرخ / Gardener, Trees, Geologist, Historian
 js/activities-pros.js    الإطفاء، التسلق، الطيار، الميكانيكي / Firefighter, Climber, Pilot, Mechanic
 js/league.js            منطق الدوري الأسبوعي والتحدي اليومي / weekly league + daily challenge logic
+js/anthems-data.js      الأناشيد الستة: كلمات وألحان / the 6 anthems: lyrics + melodies
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
 ```

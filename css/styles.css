@@ -247,3 +247,44 @@ h1,h2,h3{margin:.2em 0}
   .activity-card .ico{font-size:36px}
   .badge .ico{font-size:34px}
 }
+
+/* ---------- anthems ---------- */
+.anthems-banner{display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin:12px 0 2px;
+  background:linear-gradient(135deg,#14532d,#16a34a);color:#fff;border:none;border-radius:var(--radius);
+  padding:16px;box-shadow:0 4px 0 var(--green-dark);min-height:72px}
+.anthems-banner:active{transform:translateY(2px)}
+.anthems-banner .ico{font-size:36px;line-height:1}
+.anthems-banner .txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.anthems-banner .txt b{font-size:18px}
+.anthems-banner .txt small{font-size:13px;opacity:.92;line-height:1.45}
+.anthems-banner .go,.anthem-card .go{font-size:26px;font-weight:900;opacity:.8}
+[dir="rtl"] .anthems-banner .go,[dir="rtl"] .anthem-card .go{transform:scaleX(-1)}
+.anthem-list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.anthem-card{display:flex;align-items:center;gap:13px;width:100%;text-align:start;background:#fff;
+  border:2px solid var(--border);border-bottom-width:5px;border-radius:var(--radius);
+  padding:15px;min-height:76px;color:var(--ink)}
+.anthem-card:active{transform:translateY(2px)}
+.anthem-card .ico{font-size:38px;line-height:1}
+.anthem-card .txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.anthem-card .txt b{font-size:17.5px}
+.anthem-card .txt small{color:var(--muted);font-size:13.5px;line-height:1.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-chip{display:inline-block;margin-top:5px;font-size:12.5px;font-weight:900;color:var(--green-dark);
+  background:var(--green-light);border-radius:999px;padding:3px 10px;align-self:flex-start}
+.back-btn{background:none;border:none;color:var(--green-dark);font-size:16px;font-weight:800;
+  padding:10px 4px;min-height:44px}
+.anthem-head{text-align:center;margin:4px 0 14px}
+.anthem-head .ico{font-size:56px;line-height:1.2}
+.anthem-head h2{font-size:26px;color:var(--green-dark)}
+.anthem-controls{display:flex;flex-direction:column;gap:11px}
+.anthem-msg{background:var(--yellow-card);border:2px solid var(--yellow-border);border-radius:14px;
+  padding:12px 14px;margin-top:14px;font-size:15px;font-weight:700;line-height:1.6}
+.anthem-lyrics{background:#fff;border:2px solid var(--border);border-radius:var(--radius);
+  padding:14px 10px;margin-top:16px}
+.anthem-line{font-size:19.5px;font-weight:700;line-height:1.95;text-align:center;margin:2px 0;
+  padding:6px 10px;border-radius:12px;transition:background .25s,color .25s}
+.anthem-line.active{background:var(--green-light);color:var(--green-dark)}
+@media (max-width:380px){
+  .anthem-line{font-size:18px}
+  .anthem-card .ico{font-size:32px}
+}
