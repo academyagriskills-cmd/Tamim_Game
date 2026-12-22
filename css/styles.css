@@ -29,9 +29,9 @@ h1,h2,h3{margin:.2em 0}
 /* ---------- bottom nav ---------- */
 .bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;
   background:#fff;border-top:2px solid var(--border);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-.bottomnav button{flex:1;background:none;border:none;border-radius:14px;padding:7px 2px;font-size:12px;font-weight:700;color:var(--muted);
-  display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
-.bottomnav button .ico{font-size:22px;line-height:1}
+.bottomnav button{flex:1;min-width:0;background:none;border:none;border-radius:14px;padding:7px 1px;font-size:11.5px;font-weight:700;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bottomnav button .ico{font-size:21px;line-height:1}
 .bottomnav button.active{color:var(--green-dark);background:var(--green-light)}
 
 /* ---------- generic buttons / cards ---------- */
@@ -178,3 +178,33 @@ h1,h2,h3{margin:.2em 0}
   .node{width:66px;height:66px;font-size:28px}
   .hero h1{font-size:26px}
 }
+
+/* ---------- daily challenge & league ---------- */
+.daily-card{background:linear-gradient(135deg,#f59e0b,#f97316);border-radius:var(--radius);
+  padding:15px;margin:12px 0;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.daily-card.done{background:linear-gradient(135deg,#16a34a,#15803d)}
+.daily-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.daily-head .ico{font-size:38px}
+.daily-head .t{font-weight:900;font-size:19px}
+.daily-head .s{font-size:13.5px;opacity:.95;line-height:1.5}
+.daily-card .btn{background:#fff;color:#b45309;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.daily-card.done .btn{color:var(--green-dark)}
+.league-meta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.league-chip{background:#fff;border:2px solid var(--border);border-radius:999px;
+  padding:6px 12px;font-size:13px;font-weight:800}
+.league-summary{background:var(--green-light);border:2px solid #86efac;border-radius:16px;
+  padding:12px 14px;margin:12px 0;display:flex;flex-direction:column;gap:3px;font-size:15px}
+.league-list{display:flex;flex-direction:column;gap:8px}
+.zone-label{font-size:13px;font-weight:900;margin-top:8px}
+.zone-label.up{color:var(--green-dark)}
+.zone-label.down{color:#b91c1c}
+.league-row{display:flex;align-items:center;gap:11px;background:#fff;border:2px solid var(--border);
+  border-radius:16px;padding:11px 13px;min-height:58px}
+.league-row.zone-up{border-color:#86efac;background:#f0fdf4}
+.league-row.zone-down{border-color:#fecaca;background:#fef2f2}
+.league-row.me{border-color:var(--amber);background:#fffbeb;box-shadow:0 3px 0 var(--amber)}
+.league-rank{font-size:19px;font-weight:900;min-width:34px;text-align:center}
+.league-avatar{font-size:27px}
+.league-name{flex:1;font-weight:800;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.league-row.me .league-name{color:#b45309}
+.league-xp{font-weight:900;font-size:15px}

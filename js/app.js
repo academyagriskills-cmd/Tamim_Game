@@ -15,7 +15,10 @@
       xp: 0, gems: 100, hearts: MAX_HEARTS, lastHeartAt: Date.now(),
       streak: 0, lastDay: null,
       completed: {}, chests: {}, finalDone: false,
-      mistakes: [], activities: {}, reviewsCleared: 0
+      mistakes: [], activities: {}, reviewsCleared: 0,
+      weekKey: null, weeklyXp: 0, tier: 0, lastWeekRank: null,
+      leagueTop3: false, leagueFirst: false,
+      daily: null, dailyCount: 0
     };
   }
   function loadState() {
@@ -43,8 +46,71 @@
     if (!state.sectionId) return defaultProg();
     if (!state.sections[state.sectionId]) state.sections[state.sectionId] = defaultProg();
     var p = state.sections[state.sectionId];
+    ensureLeague(p);
     regenHearts(p);
     return p;
+  }
+  /* Fill league/daily fields for progress saved before they existed, and
+     roll the weekly league over when a new Monday-start week begins.
+     Total XP is never touched; existing players start weekly XP at 0. */
+  function ensureLeague(p) {
+    var LG = window.LEAGUE;
+    if (typeof p.weeklyXp !== "number") p.weeklyXp = 0;
+    if (typeof p.tier !== "number") p.tier = 0;
+    if (typeof p.dailyCount !== "number") p.dailyCount = 0;
+    if (!("daily" in p)) p.daily = null;
+    if (!("lastWeekRank" in p)) p.lastWeekRank = null;
+    var wk = LG.weekKeyFor(new Date());
+    if (!p.weekKey) { p.weekKey = wk; return; }
+    if (p.weekKey !== wk) {
+      var finalRank = leagueRank(p, p.weekKey, 6);
+      p.lastWeekRank = finalRank;
+      if (finalRank <= 3) { p.leagueTop3 = true; p.tier = Math.min(2, p.tier + 1); }
+      else if (finalRank >= 8) p.tier = Math.max(0, p.tier - 1);
+      p.weeklyXp = 0;
+      p.weekKey = wk;
+      save();
+    }
+  }
+  function leagueStandings(p, weekKey, dayIndex) {
+    var LG = window.LEAGUE;
+    var rows = LG.rivals.map(function (r) {
+      return { id: r.id, name: r.name, avatar: r.avatar, me: false,
+        xp: LG.rivalXp(r.id, state.sectionId, weekKey, dayIndex) };
+    });
+    rows.push({ id: "me", name: null, avatar: "⚜️", me: true, xp: p.weeklyXp || 0 });
+    rows.sort(function (a, b) { return b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0); });
+    rows.forEach(function (row, i) { row.rank = i + 1; });
+    return rows;
+  }
+  function leagueRank(p, weekKey, dayIndex) {
+    var rows = leagueStandings(p, weekKey, dayIndex);
+    for (var i = 0; i < rows.length; i++) if (rows[i].me) return rows[i].rank;
+    return rows.length;
+  }
+  /* Single place XP is earned, so weekly league XP always stays in sync. */
+  function addXp(p, amount) {
+    if (!amount) return;
+    ensureLeague(p);
+    p.xp += amount;
+    p.weeklyXp += amount;
+    if (leagueRank(p, p.weekKey, window.LEAGUE.dayIndexFor(new Date())) === 1) p.leagueFirst = true;
+  }
+  function weekTimeLeft() {
+    var now = new Date();
+    var monday = window.LEAGUE.mondayOf(now);
+    var end = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+    var ms = Math.max(0, end.getTime() - now.getTime());
+    return { days: Math.floor(ms / 86400000), hours: Math.floor((ms % 86400000) / 3600000) };
+  }
+  function timeToMidnight() {
+    var now = new Date();
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    var ms = Math.max(0, end.getTime() - now.getTime());
+    return { hours: Math.floor(ms / 3600000), minutes: Math.floor((ms % 3600000) / 60000) };
+  }
+  function dailyDoneToday(p) {
+    return !!(p.daily && p.daily.date === window.LEAGUE.dateKey(new Date()));
   }
   function regenHearts(p) {
     if (p.hearts >= MAX_HEARTS) { p.lastHeartAt = Date.now(); return; }
@@ -173,7 +239,8 @@
   }
   function bottomNav() {
     var items = [
-      ["path", "🗺️", t("path")], ["activities", "🏕️", t("activities")],
+      ["path", "🗺️", t("path")], ["league", "🏆", t("league")],
+      ["activities", "🏕️", t("activities")],
       ["badges", "🏅", t("badges")], ["profile", "👤", t("profile")]
     ];
     var html = '<nav class="bottomnav">';
@@ -207,11 +274,28 @@
     for (var i = 0; i < lessonCount(s); i++) if (!isLessonDone(p, i)) return i;
     return -1;
   }
+  function dailyCard() {
+    var p = prog();
+    if (dailyDoneToday(p)) {
+      var left = timeToMidnight();
+      return '<div class="daily-card done"><div class="daily-head"><span class="ico">🌅</span>' +
+        '<span><span class="t">' + esc(t("dailyDoneTitle")) + '</span><br>' +
+        '<span class="s">' + esc(t("dailyScore")) + ': ' + p.daily.score + '/5 · ' + esc(t("comeBackTomorrow")) +
+        ' (' + esc(t("newChallengeIn")) + ' ' + left.hours + ' ' + esc(t("hoursWord")) + ' ' +
+        left.minutes + ' ' + esc(t("minutes")) + ')</span></span></div>' +
+        '<button class="btn secondary small" data-action="start-daily">🔁 ' + esc(t("practiceDaily")) + '</button></div>';
+    }
+    return '<div class="daily-card"><div class="daily-head"><span class="ico">🌅</span>' +
+      '<span><span class="t">' + esc(t("dailyChallenge")) + '</span><br>' +
+      '<span class="s">' + esc(t("dailySub")) + ' ' + esc(t("dailyReward")) + '</span></span></div>' +
+      '<button class="btn small" data-action="start-daily">⚡ ' + esc(t("startDaily")) + '</button></div>';
+  }
   function renderPath() {
     var s = section(), p = prog();
     var current = firstIncomplete(p, s);
     var offsets = [0, 44, 72, 44, 0, -44, -72, -44];
     var html = topbar() + '<div class="main">';
+    html += dailyCard();
     if (p.mistakes.length > 0) {
       html += '<button class="banner" data-action="banner-review"><span class="ico">❤️</span><span>' +
         esc(t("mistakesBanner")) + ' (' + p.mistakes.length + ')</span></button>';
@@ -321,6 +405,17 @@
       correctFirst: 0, total: queue.length, answered: 0, heartsRestored: 0, xpGained: 0 };
     view = "lesson"; render();
   }
+  function startDaily() {
+    closeModal();
+    var s = section(), p = prog();
+    var today = window.LEAGUE.dateKey(new Date());
+    var queue = window.LEAGUE.dailyQuestions(s, today).map(function (item) {
+      return { u: item.u, q: item.q, retry: false };
+    });
+    lesson = { kind: "daily", queue: queue, idx: 0, selected: -1, checked: false,
+      correctFirst: 0, total: 5, answered: 0, practice: dailyDoneToday(p) };
+    view = "lesson"; sound("click"); render();
+  }
   function showNoHearts() {
     showModal('<h3>💔 ' + esc(t("noHearts")) + '</h3><p>' + esc(t("noHeartsSub")) + '</p>' +
       '<div class="row-btns">' +
@@ -348,7 +443,10 @@
     var item = lesson.queue[lesson.idx];
     var q = questionAt(s, item.u, item.q);
     var pct = Math.round((lesson.idx / lesson.queue.length) * 100);
-    var title = lesson.kind === "review" ? t("reviewTitle") : lesson.kind === "final" ? t("final") : L(s.units[item.u].title);
+    var title = lesson.kind === "review" ? t("reviewTitle")
+      : lesson.kind === "final" ? t("final")
+      : lesson.kind === "daily" ? "🌅 " + t("dailyChallenge") + (lesson.practice ? " · " + t("practiceDaily") : "")
+      : L(s.units[item.u].title);
     var html = '<div class="lesson-top"><button class="close-x" data-action="close-lesson" aria-label="close">✕</button>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
       (lesson.kind === "final"
@@ -404,12 +502,12 @@
           p.reviewsCleared++;
         }
         if (p.hearts < MAX_HEARTS) { p.hearts++; lesson.heartsRestored++; lesson.lastReward = t("heartBack"); }
-        else { p.xp += 2; lesson.xpGained += 2; lesson.lastReward = t("xpInstead"); }
+        else { addXp(p, 2); lesson.xpGained += 2; lesson.lastReward = t("xpInstead"); }
       }
     } else {
       sound("wrong");
       if (lesson.kind !== "review" && !item.retry) {
-        loseHeart(p);
+        if (lesson.kind !== "daily") loseHeart(p); // daily challenge costs no hearts
         var exists = p.mistakes.some(function (m) { return m.u === item.u && m.q === item.q; });
         if (!exists) p.mistakes.push({ u: item.u, q: item.q });
         lesson.queue.push({ u: item.u, q: item.q, retry: true });
@@ -435,11 +533,20 @@
       title = timeUp ? t("timeUp") : t("finalComplete");
       xpGain = 20; gemGain = 15;
       if (!timeUp) p.finalDone = true;
+    } else if (lesson.kind === "daily") {
+      title = t("dailyComplete");
+      if (!lesson.practice) {
+        xpGain = lesson.correctFirst * 10 + 20;
+        gemGain = lesson.correctFirst === lesson.total ? 10 : 5;
+        p.daily = { date: window.LEAGUE.dateKey(new Date()), score: lesson.correctFirst };
+        p.dailyCount = (p.dailyCount || 0) + 1;
+      }
     } else {
       title = t("reviewComplete");
-      xpGain = lesson.xpGained || 0;
+      xpGain = lesson.xpGained || 0; // already added answer-by-answer via addXp
     }
-    p.xp += xpGain; p.gems += gemGain;
+    if (lesson.kind !== "review") addXp(p, xpGain);
+    p.gems += gemGain;
     celebrate = { title: title, xp: xpGain, gems: gemGain, accuracy: accuracy,
       streak: p.streak, hearts: p.hearts, showReview: p.mistakes.length > 0 && lesson.kind !== "review" };
     lesson = null; view = "celebrate"; save(); sound("complete"); render();
@@ -461,6 +568,47 @@
     return html;
   }
 
+  /* ---------------- league ---------------- */
+  function renderLeague() {
+    var p = prog();
+    var LG = window.LEAGUE;
+    var rows = leagueStandings(p, p.weekKey, LG.dayIndexFor(new Date()));
+    var me = rows.filter(function (r) { return r.me; })[0];
+    if (me.rank === 1 && p.weeklyXp > 0 && !p.leagueFirst) { p.leagueFirst = true; save(); }
+    var left = weekTimeLeft();
+    var tiers = [
+      { icon: "🥉", name: t("tierBronze") }, { icon: "🥈", name: t("tierSilver") },
+      { icon: "🥇", name: t("tierGold") }
+    ];
+    var tier = tiers[Math.max(0, Math.min(2, p.tier || 0))];
+    var medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    var html = topbar() + '<div class="main"><h2>🏆 ' + esc(t("leagueTitle")) + '</h2>' +
+      '<p class="muted">' + esc(t("leagueSub")) + '</p>' +
+      '<div class="league-meta"><span class="league-chip">' + tier.icon + ' ' + esc(t("leagueTier")) + ' ' + esc(tier.name) + '</span>' +
+      '<span class="league-chip">⏳ ' + esc(t("weekEndsIn")) + ' ' + left.days + ' ' + esc(t("daysWord")) +
+      ' ' + left.hours + ' ' + esc(t("hoursWord")) + '</span>' +
+      (p.lastWeekRank ? '<span class="league-chip">📊 ' + esc(t("lastWeekRank")) + ': #' + p.lastWeekRank + '</span>' : '') +
+      '</div>' + dailyCard() +
+      '<div class="league-summary"><span>' + esc(t("yourRank")) + ': <b>#' + me.rank + '</b> · ⭐ ' +
+      p.weeklyXp + ' ' + esc(t("weeklyXp")) + '</span><span class="muted">' +
+      (me.rank === 1 ? esc(t("rankOne"))
+        : esc(t("xpToOvertake")
+            .replace("{n}", String(rows[me.rank - 2].xp - p.weeklyXp + 1))
+            .replace("{name}", L(rows[me.rank - 2].name)))) +
+      '</span></div><div class="league-list">';
+    rows.forEach(function (row) {
+      if (row.rank === 1) html += '<div class="zone-label up">' + esc(t("promotionZone")) + '</div>';
+      if (row.rank === 8) html += '<div class="zone-label down">' + esc(t("demotionZone")) + '</div>';
+      var zone = row.rank <= 3 ? " zone-up" : row.rank >= 8 ? " zone-down" : "";
+      html += '<div class="league-row' + zone + (row.me ? " me" : "") + '">' +
+        '<span class="league-rank">' + (medals[row.rank] || row.rank) + '</span>' +
+        '<span class="league-avatar">' + row.avatar + '</span>' +
+        '<span class="league-name">' + esc(row.me ? t("you") : L(row.name)) + '</span>' +
+        '<span class="league-xp">⭐ ' + row.xp + '</span></div>';
+    });
+    return html + '</div></div>' + bottomNav();
+  }
+
   /* ---------------- badges & profile ---------------- */
   function badgeDefs(p) {
     var lessons = Object.keys(p.completed).length;
@@ -480,7 +628,10 @@
       { icon: "✨", name: { ar: "جامع النجوم", en: "Star Collector" }, desc: { ar: "اجمع 15 نجمة في النشاطات", en: "Collect 15 activity stars" }, got: stars >= 15 },
       { icon: "❤️", name: { ar: "بطل المراجعة", en: "Review Hero" }, desc: { ar: "صحّح 5 أخطاء في المراجعة", en: "Fix 5 mistakes in review" }, got: p.reviewsCleared >= 5 },
       { icon: "🎁", name: { ar: "صياد الكنوز", en: "Treasure Hunter" }, desc: { ar: "افتح صندوق كنز", en: "Open a treasure chest" }, got: Object.keys(p.chests).length >= 1 },
-      { icon: "🌐", name: { ar: "ثنائي اللغة", en: "Bilingual Scout" }, desc: { ar: "بدّل لغة اللعبة", en: "Switch the game language" }, got: !!state.langToggled }
+      { icon: "🌐", name: { ar: "ثنائي اللغة", en: "Bilingual Scout" }, desc: { ar: "بدّل لغة اللعبة", en: "Switch the game language" }, got: !!state.langToggled },
+      { icon: "🌅", name: { ar: "بطل التحدي اليومي", en: "Daily Challenger" }, desc: { ar: "أنهِ أول تحدي يومي", en: "Finish your first daily challenge" }, got: (p.dailyCount || 0) >= 1 },
+      { icon: "📅", name: { ar: "أسبوع من التحديات", en: "Week of Challenges" }, desc: { ar: "أنهِ 7 تحديات يومية", en: "Finish 7 daily challenges" }, got: (p.dailyCount || 0) >= 7 },
+      { icon: "🏆", name: { ar: "نجم الصدارة", en: "League Star" }, desc: { ar: "أنهِ أسبوعاً في المراكز الثلاثة الأولى أو تصدّر الدوري", en: "Finish a week in the top 3 or reach rank 1" }, got: !!(p.leagueTop3 || p.leagueFirst) }
     ];
   }
   function renderBadges() {
@@ -504,6 +655,8 @@
       '<div class="stat-box"><div class="v">📚 ' + Object.keys(p.completed).length + '/12</div><div class="l">' + esc(t("lessonsDone")) + '</div></div>' +
       '<div class="stat-box"><div class="v">❤️ ' + p.hearts + '/' + MAX_HEARTS + '</div><div class="l">' + esc(t("heartsTitle")) + '</div></div>' +
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
+      '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
+      '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
       '</div><div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
       '<button class="btn secondary" data-action="change-section">🔄 ' + esc(t("changeSection")) + '</button>' +
@@ -578,7 +731,7 @@
     if (isNewBest) p.activities[activity.id] = stars;
     var xpGain = 10 + stars * 5;
     var gemGain = isNewBest ? stars * 5 : 2;
-    p.xp += xpGain; p.gems += gemGain;
+    addXp(p, xpGain); p.gems += gemGain;
     touchStreak(p);
     celebrate = { title: t("activityComplete") + (isNewBest ? " " + t("newBest") : ""),
       xp: xpGain, gems: gemGain, accuracy: stars * 33 + (stars === 3 ? 1 : 0),
@@ -860,6 +1013,7 @@
     var app = document.getElementById("app");
     if (view === "sections" || !section()) app.innerHTML = renderSections();
     else if (view === "path") app.innerHTML = renderPath();
+    else if (view === "league") app.innerHTML = renderLeague();
     else if (view === "activities") app.innerHTML = renderActivities();
     else if (view === "badges") app.innerHTML = renderBadges();
     else if (view === "profile") app.innerHTML = renderProfile();
@@ -889,6 +1043,7 @@
       case "modal-back": if (ev.target === el) closeModal(); break;
       case "hearts-review": startReview(); break;
       case "banner-review": startReview(); break;
+      case "start-daily": startDaily(); break;
       case "celebrate-review": startReview(); break;
       case "hearts-refill":
         if (p.hearts >= MAX_HEARTS) { closeModal(); break; }

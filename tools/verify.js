@@ -8,7 +8,7 @@ const vm = require("vm");
 const root = path.join(__dirname, "..");
 const sandbox = { window: {} };
 vm.createContext(sandbox);
-["data-cubs.js", "data-scouts.js", "data-advanced.js", "data-rovers.js", "data-leaders.js", "activities-data.js"]
+["data-cubs.js", "data-scouts.js", "data-advanced.js", "data-rovers.js", "data-leaders.js", "activities-data.js", "league.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -123,6 +123,58 @@ if (!compass || compass.directions.length !== 8) fail("compass activity must hav
   });
 });
 console.log(`activities: ${activities.length} (${activities.map((a) => a.id).join(", ")})`);
+
+/* ---- league + daily challenge deterministic logic ---- */
+const LG = sandbox.window.LEAGUE;
+if (!LG) fail("league.js must expose window.LEAGUE");
+else {
+  if (!Array.isArray(LG.rivals) || LG.rivals.length !== 9)
+    fail(`expected 9 league rivals, got ${LG.rivals && LG.rivals.length}`);
+  (LG.rivals || []).forEach((r) => {
+    if (!r.id || !r.name || !r.name.ar || !r.name.en) fail(`rival ${r.id}: missing bilingual name`);
+  });
+  // Monday-start week keys: 2026-12-21 is a Monday, 2026-12-27 its Sunday.
+  if (LG.weekKeyFor(new Date(2026, 11, 21)) !== "2026-12-21")
+    fail("weekKeyFor(Mon 2026-12-21) must be 2026-12-21");
+  if (LG.weekKeyFor(new Date(2026, 11, 27)) !== "2026-12-21")
+    fail("weekKeyFor(Sun 2026-12-27) must be 2026-12-21");
+  if (LG.dayIndexFor(new Date(2026, 11, 21)) !== 0) fail("Monday day index must be 0");
+  if (LG.dayIndexFor(new Date(2026, 11, 27)) !== 6) fail("Sunday day index must be 6");
+  let sundayMax = 0;
+  (LG.rivals || []).forEach((r) => {
+    sections.forEach((s) => {
+      let prev = -1;
+      for (let day = 0; day <= 6; day++) {
+        const xp = LG.rivalXp(r.id, s.id, "2026-12-21", day);
+        if (xp !== LG.rivalXp(r.id, s.id, "2026-12-21", day))
+          fail(`rival ${r.id}/${s.id} day ${day}: score not stable`);
+        if (xp < prev) fail(`rival ${r.id}/${s.id}: score must not decrease through the week`);
+        if (xp < 0 || xp > 350) fail(`rival ${r.id}/${s.id} day ${day}: score ${xp} outside 0..350`);
+        prev = xp;
+        if (day === 6) sundayMax = Math.max(sundayMax, xp);
+      }
+    });
+  });
+  const weekA = LG.rivals.map((r) => LG.rivalXp(r.id, "scouts", "2026-12-21", 6)).join(",");
+  const weekB = LG.rivals.map((r) => LG.rivalXp(r.id, "scouts", "2026-12-28", 6)).join(",");
+  if (weekA === weekB) fail("rival scores should differ between weeks");
+  console.log(`league: 9 rivals, Sunday max ${sundayMax} XP, deterministic per week/day`);
+  sections.forEach((s) => {
+    const set1 = LG.dailyQuestions(s, "2026-12-21");
+    const set2 = LG.dailyQuestions(s, "2026-12-21");
+    if (set1.length !== 5) fail(`${s.id}: daily set must have 5 questions`);
+    const keys = set1.map((x) => x.u + ":" + x.q);
+    if (new Set(keys).size !== 5) fail(`${s.id}: daily set has duplicates`);
+    if (JSON.stringify(set1) !== JSON.stringify(set2)) fail(`${s.id}: daily set not deterministic`);
+    set1.forEach((x) => {
+      if (!s.units[x.u] || !s.units[x.u].questions[x.q]) fail(`${s.id}: daily question out of range`);
+    });
+    const next = LG.dailyQuestions(s, "2026-12-22").map((x) => x.u + ":" + x.q).join(",");
+    if (next === keys.join(",")) fail(`${s.id}: daily set should change the next day`);
+  });
+  console.log("daily challenge: 5 seeded questions per section/day, no duplicates");
+}
+
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 
 if (errors.length) {

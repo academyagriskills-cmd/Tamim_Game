@@ -33,6 +33,20 @@ age sections, in Arabic and English.
   «فنك»، وتقدّمك يُحفظ في متصفحك لكل مرحلة على حدة.
   XP, regenerating hearts, gems, a daily streak, achievement badges, the
   Fennek mascot, and progress saved in your browser per section.
+- **لوحة صدارة أسبوعية** (تبويب «الصدارة»): تنافس 9 رفاق كشفيين بنقاط XP
+  هذا الأسبوع، مع مناطق صعود وهبوط ودوريات برونزي/فضي/ذهبي. الدوري محلي
+  على جهازك (لا يوجد خادم أو لاعبون عبر الإنترنت بعد)، ونتائج الرفاق ثابتة
+  خلال اليوم وتزداد عبر الأسبوع.
+  A **weekly leaderboard** (League tab): race 9 fellow scouts on this
+  week's XP, with promotion/demotion zones and Bronze/Silver/Gold tiers.
+  The league is local to your device (no server or online players yet);
+  rival scores are stable within a day and grow through the week.
+- **تحدي يومي**: 5 أسئلة جديدة كل يوم من مرحلتك (نفس الأسئلة للجميع في
+  نفس المرحلة ذلك اليوم)، دون خسارة قلوب، مع مكافأة XP وجواهر مرة واحدة
+  في اليوم، وبطاقة «لماذا؟» بعد كل خطأ.
+  A **daily challenge**: 5 fresh questions every day from your section
+  (the same set for everyone in that section that day), no heart loss,
+  XP + gem rewards once per day, and a "Why?" card after every mistake.
 
 ## التشغيل محلياً / Run locally
 
@@ -69,6 +83,7 @@ js/data-advanced.js     أسئلة المتقدم والمتقدمات / Advance
 js/data-rovers.js       أسئلة الجوالة والجوالات / Rovers questions
 js/data-leaders.js      أسئلة القادة والقائدات / Leaders questions
 js/activities-data.js   بيانات النشاطات التسعة / the 9 activities' data
+js/league.js            منطق الدوري الأسبوعي والتحدي اليومي / weekly league + daily challenge logic
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
 ```
