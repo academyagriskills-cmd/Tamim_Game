@@ -12,7 +12,7 @@ vm.createContext(sandbox);
    "activities-data.js", "activities-camp.js", "activities-nature.js", "activities-skills.js",
    "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js",
    "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
-   "anthems-data.js"]
+   "anthems-data.js", "tamim-data.js", "i18n.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -286,6 +286,45 @@ EXPECTED_ANTHEMS.forEach((id) => {
 const melodyKeys = anthems.map((a) => JSON.stringify(a.melody));
 if (new Set(melodyKeys).size !== melodyKeys.length) fail("anthem melodies must be distinct");
 console.log(`anthems: ${anthems.length} original bilingual songs (${anthems.map((a) => a.id).join(", ")})`);
+
+
+/* ---- «تميم الكشاف» assistant: tips, phrases, UI strings ---- */
+const tamimTips = sandbox.window.TAMIM_TIPS || [];
+if (!Array.isArray(tamimTips) || tamimTips.length < 12)
+  fail(`Tamim needs at least 12 scout tips, got ${tamimTips.length}`);
+tamimTips.forEach((tip, i) => {
+  if (!tip.ar || !String(tip.ar).trim()) fail(`tamim tip ${i}: missing Arabic`);
+  if (!tip.en || !String(tip.en).trim()) fail(`tamim tip ${i}: missing English`);
+});
+if (new Set(tamimTips.map((t) => t.ar)).size !== tamimTips.length)
+  fail("tamim tips must be unique (ar)");
+if (new Set(tamimTips.map((t) => t.en)).size !== tamimTips.length)
+  fail("tamim tips must be unique (en)");
+const tamimPhrases = sandbox.window.TAMIM_PHRASES || {};
+["greeting", "lesson", "correct", "wrong", "activityDone", "badge",
+ "dailyReminder", "streak", "chooseSection"].forEach((cat) => {
+  const pack = tamimPhrases[cat];
+  if (!pack) { fail(`tamim phrases: missing category ${cat}`); return; }
+  ["ar", "en"].forEach((lang) => {
+    if (!Array.isArray(pack[lang]) || !pack[lang].length ||
+        pack[lang].some((x) => !String(x).trim()))
+      fail(`tamim phrases ${cat}: missing/empty ${lang} lines`);
+  });
+  if (pack.ar && pack.en && pack.ar.length !== pack.en.length)
+    fail(`tamim phrases ${cat}: ar/en line counts differ`);
+});
+const i18n = sandbox.window.I18N || {};
+["tamimName", "tamimTip", "tamimDaily", "tamimAnthem", "tamimHide",
+ "tamimShow", "tamimTapHint"].forEach((key) => {
+  if (!i18n.ar || !i18n.ar[key]) fail(`i18n ar: missing ${key}`);
+  if (!i18n.en || !i18n.en[key]) fail(`i18n en: missing ${key}`);
+});
+if (i18n.ar && i18n.ar.tamimName !== "تميم الكشاف")
+  fail(`i18n ar tamimName must be «تميم الكشاف», got ${i18n.ar.tamimName}`);
+if (i18n.en && i18n.en.tamimName !== "Tamim the Scout")
+  fail(`i18n en tamimName must be "Tamim the Scout", got ${i18n.en.tamimName}`);
+console.log(`tamim: ${tamimTips.length} bilingual scout tips, ` +
+  `${Object.keys(tamimPhrases).length} phrase categories, name ar/en ok`);
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

@@ -288,3 +288,185 @@ h1,h2,h3{margin:.2em 0}
   .anthem-line{font-size:18px}
   .anthem-card .ico{font-size:32px}
 }
+
+/* ---------- «تميم الكشاف» assistant (layered CSS-3D character) ---------- */
+.tamim-root{position:fixed;z-index:45;width:76px;height:108px;pointer-events:none;
+  bottom:calc(84px + env(safe-area-inset-bottom));
+  left:max(6px,calc(50% - 234px));
+  transition:left 3s ease-in-out,bottom .35s ease}
+.tamim-root.side-b{left:min(calc(100vw - 82px),calc(50% + 158px))}
+.tamim-root.tamim-raised{bottom:calc(242px + env(safe-area-inset-bottom))}
+.tamim-root.tamim-hidden{width:46px;height:46px}
+.tamim-show{pointer-events:auto;width:46px;height:46px;border-radius:50%;font-size:22px;
+  background:#fff;border:2px solid var(--green);box-shadow:0 4px 0 var(--green-dark)}
+.tamim-show:active{transform:translateY(2px)}
+.tamim-char-btn{pointer-events:auto;position:relative;width:76px;height:108px;padding:0;
+  background:none;border:none;-webkit-tap-highlight-color:transparent}
+.tamim-char-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:18px}
+.tamim-flip{display:block;transition:transform .45s ease}
+.tamim-root.face-left .tamim-flip{transform:scaleX(-1)}
+.tamim-scene{display:block;width:72px;height:94px;margin:0 auto;perspective:620px}
+.tamim-char{position:relative;display:block;width:72px;height:94px;transform-style:preserve-3d;
+  filter:drop-shadow(0 5px 5px rgba(0,0,0,.22));
+  animation:tamim-bob 2.4s ease-in-out infinite}
+.tamim-char>span{position:absolute;display:block}
+@keyframes tamim-bob{
+  0%,100%{transform:translateY(0) rotateY(-9deg) rotateX(2deg)}
+  50%{transform:translateY(-4px) rotateY(9deg) rotateX(-2deg)}}
+.t-backpack{left:5px;top:35px;width:62px;height:43px;border-radius:15px;
+  background:linear-gradient(90deg,#1d4ed8,#3b82f6 45%,#1e40af);
+  box-shadow:inset -8px 0 10px rgba(0,0,0,.28),inset 6px 0 8px rgba(255,255,255,.25);
+  transform:translateZ(-17px) rotateY(-7deg)}
+.t-backpack::after{content:"";position:absolute;left:18px;top:8px;width:26px;height:15px;
+  border-radius:8px;background:rgba(255,255,255,.28)}
+.t-leg{top:65px;width:13px;height:23px;border-radius:6px;transform-origin:50% 3px;
+  background:linear-gradient(180deg,#334155 0 46%,#f2b183 46% 100%);
+  box-shadow:inset -3px 0 4px rgba(0,0,0,.22)}
+.t-leg-l{left:23px;transform:translateZ(2px)}
+.t-leg-r{left:38px;transform:translateZ(2px)}
+.t-boot{position:absolute;left:-2px;bottom:-1px;width:18px;height:9px;border-radius:5px 8px 4px 4px;
+  background:linear-gradient(180deg,#92400e,#78350f);transform:translateZ(7px);
+  box-shadow:0 2px 2px rgba(0,0,0,.3)}
+.t-arm{top:39px;width:11px;height:31px;border-radius:7px;transform-origin:50% 6px;
+  background:linear-gradient(180deg,#4d7c0f 0 42%,#f2b183 42% 100%);
+  box-shadow:inset -3px 0 4px rgba(0,0,0,.22)}
+.t-arm-l{left:7px;transform:rotateZ(13deg) translateZ(5px)}
+.t-arm-r{left:54px;transform:rotateZ(-13deg) translateZ(13px)}
+.t-hand{position:absolute;left:0;bottom:-3px;width:11px;height:11px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffd9b3,#eda76f)}
+.t-torso{left:16px;top:35px;width:40px;height:37px;border-radius:13px 13px 10px 10px;
+  background:linear-gradient(115deg,#a3b18a 0,#65a30d 42%,#3f6212 100%);
+  box-shadow:inset -9px 0 12px rgba(0,0,0,.26),inset 7px 0 9px rgba(255,255,255,.28);
+  transform:translateZ(8px)}
+.t-badge{position:absolute;top:12px;inset-inline-end:5px;color:#fff;font-size:13px;
+  text-shadow:0 1px 2px rgba(0,0,0,.45);transform:translateZ(4px)}
+.t-belt{position:absolute;left:0;right:0;bottom:0;height:8px;border-radius:0 0 10px 10px;
+  background:linear-gradient(180deg,#92400e,#78350f)}
+.t-belt::after{content:"";position:absolute;left:50%;top:1px;width:10px;height:6px;
+  transform:translateX(-50%);border:2px solid #facc15;border-radius:3px}
+.t-scarf{left:21px;top:30px;width:30px;height:22px;z-index:3;
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  background:repeating-linear-gradient(45deg,#dc2626 0 7px,#fff 7px 11px);
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));transform:translateZ(17px)}
+.t-knot{left:31px;top:31px;width:10px;height:10px;border-radius:50%;z-index:4;
+  background:radial-gradient(circle at 35% 30%,#fca5a5,#b91c1c);transform:translateZ(21px)}
+.t-head{left:17px;top:7px;width:38px;height:36px;border-radius:50%;z-index:2;
+  background:radial-gradient(circle at 34% 28%,#ffe3c2,#f7c489 58%,#e79a5b);
+  box-shadow:inset -7px -5px 10px rgba(146,64,14,.28),inset 5px 4px 8px rgba(255,255,255,.5);
+  transform:translateZ(11px)}
+.t-ear{position:absolute;top:15px;width:9px;height:12px;border-radius:50%;background:#f0ab72}
+.t-ear-l{left:-5px}.t-ear-r{right:-5px}
+.t-brow{position:absolute;top:12px;width:8px;height:3px;border-radius:3px;background:#5b3a1e}
+.t-brow-l{left:8px}.t-brow-r{right:8px}
+.t-eye{position:absolute;top:16px;width:5.5px;height:7.5px;border-radius:50%;background:#1f2937;
+  transform-origin:50% 50%;animation:tamim-blink 4.4s infinite}
+.t-eye-l{left:10px}.t-eye-r{right:10px}
+@keyframes tamim-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.t-nose{position:absolute;left:50%;top:21px;width:6px;height:5px;border-radius:50%;
+  transform:translateX(-50%);background:radial-gradient(circle at 40% 35%,#ffcf9e,#e08e52)}
+.t-cheek{position:absolute;top:23px;width:9px;height:6px;border-radius:50%;
+  background:rgba(244,114,182,.5);filter:blur(1px)}
+.t-cheek-l{left:4px}.t-cheek-r{right:4px}
+.t-mouth{position:absolute;left:50%;bottom:5px;width:15px;height:9px;
+  transform:translateX(-50%);border-bottom:3px solid #9a3412;border-radius:0 0 16px 16px}
+.t-cap{left:14px;top:0;width:44px;height:21px;z-index:5;
+  border-radius:44px 44px 9px 9px;
+  background:linear-gradient(115deg,#22c55e,#15803d 62%,#14532d);
+  box-shadow:inset -8px -3px 9px rgba(0,0,0,.28),inset 6px 4px 7px rgba(255,255,255,.3);
+  transform:translateZ(15px) rotateX(-7deg)}
+.t-cap-badge{position:absolute;left:50%;top:4px;transform:translateX(-50%) translateZ(5px);
+  color:#fef9c3;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.t-brim{left:20px;top:16px;width:36px;height:10px;border-radius:50%;z-index:6;
+  background:linear-gradient(180deg,#166534,#14532d);
+  box-shadow:0 3px 4px rgba(0,0,0,.3);
+  transform:translateZ(24px) rotateX(56deg)}
+.t-think,.t-sparkles{top:0;z-index:7;opacity:0;pointer-events:none}
+.t-think{right:0;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--green-dark);
+  font-size:15px;font-weight:900;line-height:22px;text-align:center;
+  border:2px solid var(--green-light);box-shadow:0 3px 6px rgba(0,0,0,.18);
+  transform:translateZ(28px)}
+.t-sparkles{left:-4px;font-size:19px;transform:translateZ(28px)}
+.tamim-shadow{position:absolute;left:50%;bottom:15px;width:48px;height:11px;border-radius:50%;
+  transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.34),transparent 70%);
+  animation:tamim-shadow 2.4s ease-in-out infinite}
+@keyframes tamim-shadow{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.85}
+  50%{transform:translateX(-50%) scaleX(.8);opacity:.6}}
+.tamim-nameplate{position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  width:max-content;max-width:96px;padding:2px 8px;border-radius:999px;white-space:nowrap;
+  background:var(--green-dark);color:#fff;font-size:10.5px;font-weight:900;line-height:1.5;
+  box-shadow:0 2px 0 rgba(0,0,0,.22)}
+/* moods */
+.tamim-root.mood-wave .t-arm-r{animation:tamim-wave .55s ease-in-out infinite alternate}
+@keyframes tamim-wave{from{transform:rotateZ(-118deg) translateZ(13px)}
+  to{transform:rotateZ(-152deg) translateZ(13px)}}
+.tamim-root.mood-happy .tamim-char{animation:tamim-jump .62s ease-in-out infinite}
+@keyframes tamim-jump{0%,100%{transform:translateY(0) rotateY(-7deg)}
+  45%{transform:translateY(-15px) rotateY(7deg)}}
+.tamim-root.mood-happy .t-arm-l{transform:rotateZ(148deg) translateZ(5px)}
+.tamim-root.mood-happy .t-arm-r{transform:rotateZ(-148deg) translateZ(13px)}
+.tamim-root.mood-happy .t-mouth{height:11px;background:#7c2d12;border-radius:0 0 16px 16px}
+.tamim-root.mood-happy .t-sparkles{opacity:1;animation:tamim-spark .62s ease-in-out infinite alternate}
+@keyframes tamim-spark{from{transform:translateZ(28px) scale(.8) rotate(-8deg)}
+  to{transform:translateZ(28px) scale(1.2) rotate(10deg)}}
+.tamim-root.mood-sad .tamim-char{animation:none;transform:translateY(3px) rotateZ(4deg) rotateY(-6deg)}
+.tamim-root.mood-sad .t-mouth{border-bottom:none;border-top:3px solid #9a3412;
+  border-radius:16px 16px 0 0;bottom:2px}
+.tamim-root.mood-sad .t-brow-l{transform:rotateZ(-24deg)}
+.tamim-root.mood-sad .t-brow-r{transform:rotateZ(24deg)}
+.tamim-root.mood-sad .t-arm-l{transform:rotateZ(4deg) translateZ(5px)}
+.tamim-root.mood-sad .t-arm-r{transform:rotateZ(-4deg) translateZ(13px)}
+.tamim-root.mood-think .tamim-char{animation:tamim-think 2.8s ease-in-out infinite}
+@keyframes tamim-think{0%,100%{transform:rotateZ(-4deg) rotateY(-10deg)}
+  50%{transform:translateY(-2px) rotateZ(3deg) rotateY(6deg)}}
+.tamim-root.mood-think .t-arm-r{transform:rotateZ(-126deg) translateZ(16px)}
+.tamim-root.mood-think .t-think{opacity:1;animation:tamim-spark 1.1s ease-in-out infinite alternate}
+.tamim-root.walking .tamim-char,.tamim-root.mood-walk .tamim-char{
+  animation:tamim-walk-bob .36s ease-in-out infinite}
+@keyframes tamim-walk-bob{0%,100%{transform:translateY(0) rotateY(13deg)}
+  50%{transform:translateY(-5px) rotateY(19deg)}}
+.tamim-root.walking .t-leg-l,.tamim-root.mood-walk .t-leg-l{animation:tamim-swing .36s ease-in-out infinite alternate}
+.tamim-root.walking .t-leg-r,.tamim-root.mood-walk .t-leg-r{animation:tamim-swing .36s ease-in-out infinite alternate-reverse}
+.tamim-root.walking .t-arm-l,.tamim-root.mood-walk .t-arm-l{animation:tamim-arm-swing .36s ease-in-out infinite alternate-reverse}
+.tamim-root.walking .t-arm-r,.tamim-root.mood-walk .t-arm-r{animation:tamim-arm-swing .36s ease-in-out infinite alternate}
+@keyframes tamim-swing{from{transform:rotateZ(24deg) translateZ(2px)}
+  to{transform:rotateZ(-24deg) translateZ(2px)}}
+@keyframes tamim-arm-swing{from{transform:rotateZ(30deg) translateZ(9px)}
+  to{transform:rotateZ(-30deg) translateZ(9px)}}
+.tamim-root.walking .tamim-shadow{animation-duration:.36s}
+/* bubble + menu */
+.tamim-bubble,.tamim-menu{position:absolute;bottom:calc(100% + 8px);pointer-events:auto;
+  width:218px;max-width:74vw}
+.tamim-root.side-a .tamim-bubble,.tamim-root.side-a .tamim-menu{left:0}
+.tamim-root.side-b .tamim-bubble,.tamim-root.side-b .tamim-menu{right:0}
+.tamim-bubble{background:#fff;border:2.5px solid var(--green);border-radius:17px;
+  padding:10px 13px;box-shadow:0 7px 18px rgba(0,0,0,.17);max-height:42vh;overflow:auto;
+  animation:tamim-pop .28s ease}
+.tamim-bubble::after{content:"";position:absolute;bottom:-9px;width:15px;height:15px;background:#fff;
+  border-inline-end:2.5px solid var(--green);border-bottom:2.5px solid var(--green);
+  transform:rotate(45deg)}
+.tamim-root.side-a .tamim-bubble::after{left:28px}
+.tamim-root.side-b .tamim-bubble::after{right:28px}
+@keyframes tamim-pop{from{opacity:0;transform:translateY(7px) scale(.94)}
+  to{opacity:1;transform:translateY(0) scale(1)}}
+.tamim-bubble-name{font-weight:900;color:var(--green-dark);font-size:14px;margin-bottom:3px}
+.tamim-bubble-text{font-size:15px;font-weight:650;line-height:1.6}
+.tamim-root.menu-open .tamim-bubble{bottom:calc(100% + 204px)}
+.tamim-menu{display:flex;flex-direction:column;gap:7px;width:196px;
+  background:#fff;border:2.5px solid var(--border);border-radius:17px;padding:9px;
+  box-shadow:0 9px 22px rgba(0,0,0,.19);animation:tamim-pop .28s ease}
+.tamim-menu button{pointer-events:auto;border:2px solid var(--border);background:var(--bg);
+  border-radius:12px;padding:10px 12px;min-height:44px;text-align:start;
+  font-size:15px;font-weight:800;color:var(--ink)}
+.tamim-menu button:active{background:var(--green-light);border-color:var(--green)}
+@media (max-width:380px){
+  .tamim-root{width:70px;height:102px}
+  .tamim-char-btn{width:70px;height:102px}
+  .tamim-scene{transform:scale(.94);transform-origin:bottom center}
+  .tamim-bubble{width:202px}
+}
+@media (prefers-reduced-motion:reduce){
+  .tamim-root{transition:none}
+  .tamim-char,.tamim-shadow,.t-eye,.tamim-bubble,.tamim-menu,
+  .tamim-root .t-arm-r,.tamim-root .t-leg-l,.tamim-root .t-leg-r,
+  .tamim-root .t-arm-l,.t-sparkles,.t-think{animation:none!important}
+}

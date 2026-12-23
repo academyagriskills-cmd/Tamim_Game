@@ -56,6 +56,22 @@ age sections, in Arabic and English.
   tunes written for this game. Read the lyrics, play the melody with
   karaoke line highlighting, or hear them read aloud (device voices
   permitting), and earn +5 XP the first time you finish each song.
+- **«تميم الكشاف» مساعدك الذكي داخل اللعبة**: كشاف صغير ثلاثي الأبعاد
+  (طبقات CSS-3D: قبعة خضراء، منديل أحمر وأبيض، زي كشفي وحقيبة ظهر) يطفو
+  فوق شريط التنقل، يمشي بين جانبي الشاشة، يلوّح ويقفز فرحاً عند الإجابة
+  الصحيحة، ويواسيك عند الخطأ مشيراً إلى بطاقة «لماذا؟»، ويذكّرك بتحدي
+  اليوم ويحتفل بسلسلة أيامك وشاراتك. اضغط عليه لنصيحة كشفية (14 نصيحة
+  باللغتين) أو للانتقال إلى تحدي اليوم أو الأناشيد، ويمكنك إخفاؤه وإظهاره
+  متى شئت (يُحفظ اختيارك)، ويحترم إعداد الصوت وتفضيل تقليل الحركة.
+  **"Tamim the Scout", your in-game smart assistant**: a small 3D scout
+  (layered CSS-3D: green cap, red-and-white neckerchief, scout uniform
+  and backpack) who floats above the bottom nav, walks between the sides
+  of the screen, waves, jumps happily on correct answers, comforts you
+  on mistakes while pointing to the "Why?" card, reminds you about the
+  daily challenge, and cheers your streak and badges. Tap him for a scout
+  tip (14 bilingual tips) or to jump to the daily challenge or anthems;
+  you can hide/show him anytime (your choice is saved), and he respects
+  the sound setting and reduced-motion preference.
 - بطاقة **«لماذا؟»** من سطر واحد بعد كل خطأ، و**«مراجعة الأخطاء»** هي أسرع
   طريقة لاستعادة القلوب: كل إجابة صحيحة في المراجعة تعيد قلباً فوراً ومجاناً.
   A one-line **"Why?"** card after every mistake, and **Mistakes Review** is
@@ -126,6 +142,7 @@ js/activities-earth.js   البستاني، الأشجار، الجيولوجي�
 js/activities-pros.js    الإطفاء، التسلق، الطيار، الميكانيكي / Firefighter, Climber, Pilot, Mechanic
 js/league.js            منطق الدوري الأسبوعي والتحدي اليومي / weekly league + daily challenge logic
 js/anthems-data.js      الأناشيد الستة: كلمات وألحان / the 6 anthems: lyrics + melodies
+js/tamim-data.js        عبارات ونصائح «تميم الكشاف» / Tamim the Scout phrases + tips
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
 ```

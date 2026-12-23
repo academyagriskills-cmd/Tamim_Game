@@ -127,6 +127,13 @@ window.I18N = {
     songEarnedChip: "✓ ربحت +5 XP",
     ttsUnavailable: "القراءة بصوت عالٍ غير متاحة على هذا الجهاز أو لا يوجد صوت لهذه اللغة. يمكنك قراءة الكلمات بنفسك أو الاستماع للحن.",
     soundMutedNote: "الصوت صامت في إعدادات اللعبة. فعّله من تبويب «حسابي» للاستماع.",
+    tamimName: "تميم الكشاف",
+    tamimTip: "نصيحة كشفية",
+    tamimDaily: "التحدي اليومي",
+    tamimAnthem: "نشيد",
+    tamimHide: "إخفاء تميم",
+    tamimShow: "إظهار تميم الكشاف",
+    tamimTapHint: "اضغط على تميم",
   },
   en: {
     appName: "Algerian Scouts Game",
@@ -255,5 +262,12 @@ window.I18N = {
     songEarnedChip: "✓ +5 XP earned",
     ttsUnavailable: "Read-aloud is not available on this device, or there is no voice for this language. You can read the words yourself or play the melody.",
     soundMutedNote: "Sound is muted in the game settings. Turn it on in the Profile tab to listen.",
+    tamimName: "Tamim the Scout",
+    tamimTip: "Scout tip",
+    tamimDaily: "Daily challenge",
+    tamimAnthem: "Anthem",
+    tamimHide: "Hide Tamim",
+    tamimShow: "Show Tamim the Scout",
+    tamimTapHint: "Tap Tamim",
   }
 };

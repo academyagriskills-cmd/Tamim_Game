@@ -30,7 +30,8 @@
         if (s && typeof s === "object") return s;
       }
     } catch (e) { /* fresh start */ }
-    return { lang: "ar", sectionId: null, sound: true, langToggled: false, sections: {} };
+    return { lang: "ar", sectionId: null, sound: true, langToggled: false, sections: {},
+      tamim: { hidden: false, tipIndex: 0 } };
   }
   var state = loadState();
   function save() {
@@ -165,7 +166,7 @@
     if (!state.sound) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      var notes = { correct: [660, 880], wrong: [220, 165], complete: [523, 659, 784, 1047], click: [440], chest: [784, 988, 1319] }[kind] || [440];
+      var notes = { correct: [660, 880], wrong: [220, 165], complete: [523, 659, 784, 1047], click: [440], chest: [784, 988, 1319], pop: [520, 780] }[kind] || [440];
       notes.forEach(function (freq, i) {
         var o = audioCtx.createOscillator(), g = audioCtx.createGain();
         o.type = "sine"; o.frequency.value = freq;
@@ -226,6 +227,13 @@
   var anthemId = null;   // open anthem song id
   var anthemSession = null; // {id, mode, line, timers:[], oscs:[]} while audio plays
   var anthemMsg = null;  // status/reward message on the anthem screen
+  /* «تميم الكشاف» floating assistant session state (prefs persist in
+     state.tamim; mood/bubble/menu are per-session only). */
+  var tamim = { side: "a", facing: "right", mood: "idle", moodUntil: 0,
+    bubble: null, menu: false, walking: false, greeted: false,
+    dailyReminded: false, streakCheered: false, lessonBubbles: 0,
+    phraseIdx: {}, bubbleTimer: null, moodTimer: null, pending: null,
+    suppressLessonBubble: false, started: false };
 
   function setDir() {
     document.documentElement.lang = lang();
@@ -520,6 +528,7 @@
         lesson.queue.push({ u: item.u, q: item.q, retry: true });
       }
     }
+    tamimReact(correct ? "correct" : "wrong", correct ? "happy" : "sad");
     save(); render();
   }
   function continueLesson() {
@@ -556,6 +565,7 @@
     p.gems += gemGain;
     celebrate = { title: title, xp: xpGain, gems: gemGain, accuracy: accuracy,
       streak: p.streak, hearts: p.hearts, showReview: p.mistakes.length > 0 && lesson.kind !== "review" };
+    tamim.pending = p.streak >= 3 ? "streak" : "correct";
     lesson = null; view = "celebrate"; save(); sound("complete"); render();
   }
   function renderCelebrate() {
@@ -806,6 +816,7 @@
         ? { icon: actDef.badge.icon, name: actDef.badge.name, tier: newTier,
             upgraded: badgeTier(prevBest) > 0 }
         : null };
+    tamim.pending = celebrate.badge ? "badge" : "activityDone";
     activity = null; view = "celebrate"; save(); sound("complete"); render();
   }
   function knotSvg(kind) {
@@ -1298,8 +1309,212 @@
     speakLine(0);
   }
 
+  /* ---------------- «تميم الكشاف» assistant ----------------
+     A small layered CSS-3D scout (perspective + translateZ layers +
+     gradient shading, no external assets) floating above the bottom
+     nav. He walks between screen sides, reacts to answers, and offers
+     tips / daily challenge / anthems from a tap menu. */
+  function tamimState() {
+    if (!state.tamim || typeof state.tamim !== "object")
+      state.tamim = { hidden: false, tipIndex: 0 };
+    if (typeof state.tamim.hidden !== "boolean") state.tamim.hidden = false;
+    if (typeof state.tamim.tipIndex !== "number") state.tamim.tipIndex = 0;
+    return state.tamim;
+  }
+  function tamimReducedMotion() {
+    try {
+      return !!(window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) { return false; }
+  }
+  function tamimBaseMood() {
+    if (view === "celebrate") return "happy";
+    if (view === "lesson" && lesson && !lesson.checked) return "think";
+    if (view === "activity" && activity && !activity.checked && !activity.lastWhy)
+      return "think";
+    return "idle";
+  }
+  function tamimPhraseText(cat, idx) {
+    var pack = (window.TAMIM_PHRASES || {})[cat];
+    if (!pack) return "";
+    var list = pack[lang()] || pack.ar || [];
+    if (!list.length) return "";
+    return list[((idx || 0) % list.length + list.length) % list.length];
+  }
+  function tamimBubbleText() {
+    if (!tamim.bubble) return "";
+    if (tamim.bubble.kind === "tip") {
+      var tips = window.TAMIM_TIPS || [];
+      var tip = tips[tamim.bubble.idx % tips.length];
+      return tip ? "💡 " + L(tip) : "";
+    }
+    return tamimPhraseText(tamim.bubble.cat, tamim.bubble.idx);
+  }
+  function tamimSay(bubble, mood, ms) {
+    if (bubble && bubble.kind === "phrase" && typeof bubble.idx !== "number") {
+      var cat = bubble.cat;
+      tamim.phraseIdx[cat] = (tamim.phraseIdx[cat] || 0);
+      bubble = { kind: "phrase", cat: cat, idx: tamim.phraseIdx[cat] };
+      tamim.phraseIdx[cat]++;
+    }
+    tamim.bubble = bubble;
+    if (mood) {
+      tamim.mood = mood;
+      tamim.moodUntil = Date.now() + (ms || 5000);
+    }
+    if (tamim.bubbleTimer) clearTimeout(tamim.bubbleTimer);
+    tamim.bubbleTimer = setTimeout(function () {
+      tamim.bubble = null;
+      if (!tamim.walking) tamim.mood = tamimBaseMood();
+      renderTamim();
+    }, ms || 5200);
+    renderTamim();
+  }
+  function tamimReact(cat, mood) {
+    tamimSay({ kind: "phrase", cat: cat }, mood, mood === "sad" ? 6500 : 4500);
+  }
+  function tamimCharHtml() {
+    return '<span class="tamim-flip"><span class="tamim-scene"><span class="tamim-char">' +
+      '<span class="t-backpack"></span>' +
+      '<span class="t-leg t-leg-l"><span class="t-boot"></span></span>' +
+      '<span class="t-leg t-leg-r"><span class="t-boot"></span></span>' +
+      '<span class="t-arm t-arm-l"><span class="t-hand"></span></span>' +
+      '<span class="t-torso"><span class="t-badge">⚜</span><span class="t-belt"></span></span>' +
+      '<span class="t-scarf"></span><span class="t-knot"></span>' +
+      '<span class="t-arm t-arm-r"><span class="t-hand"></span></span>' +
+      '<span class="t-head">' +
+        '<span class="t-ear t-ear-l"></span><span class="t-ear t-ear-r"></span>' +
+        '<span class="t-brow t-brow-l"></span><span class="t-brow t-brow-r"></span>' +
+        '<span class="t-eye t-eye-l"></span><span class="t-eye t-eye-r"></span>' +
+        '<span class="t-nose"></span>' +
+        '<span class="t-cheek t-cheek-l"></span><span class="t-cheek t-cheek-r"></span>' +
+        '<span class="t-mouth"></span>' +
+      '</span>' +
+      '<span class="t-cap"><span class="t-cap-badge">⚜</span></span>' +
+      '<span class="t-brim"></span>' +
+      '<span class="t-think">?</span>' +
+      '<span class="t-sparkles">✨</span>' +
+      '</span></span></span>' +
+      '<span class="tamim-shadow"></span>' +
+      '<span class="tamim-nameplate">' + esc(t("tamimName")) + '</span>';
+  }
+  function renderTamim() {
+    var root = document.getElementById("tamim-root");
+    if (!root) return;
+    var ts = tamimState();
+    var raised = (view === "lesson" && lesson && lesson.checked) ||
+      (view === "activity" && activity && activity.checked);
+    root.className = "tamim-root side-" + tamim.side +
+      " face-" + tamim.facing + " mood-" + tamim.mood +
+      (tamim.walking ? " walking" : "") +
+      (tamim.menu ? " menu-open" : "") +
+      (raised ? " tamim-raised" : "") +
+      (ts.hidden ? " tamim-hidden" : "");
+    if (ts.hidden) {
+      root.innerHTML = '<button class="tamim-show" data-action="tamim-show" ' +
+        'aria-label="' + esc(t("tamimShow")) + '" title="' + esc(t("tamimShow")) +
+        '">⚜️</button>';
+      return;
+    }
+    var html = "";
+    if (tamim.bubble || tamim.menu) {
+      html += '<div class="tamim-bubble"><div class="tamim-bubble-name">⚜️ ' +
+        esc(t("tamimName")) + '</div><div class="tamim-bubble-text">' +
+        esc(tamim.bubble ? tamimBubbleText() : t("tamimTapHint")) + '</div></div>';
+    }
+    if (tamim.menu) {
+      html += '<div class="tamim-menu">' +
+        '<button data-action="tamim-tip">💡 ' + esc(t("tamimTip")) + '</button>' +
+        '<button data-action="tamim-daily">🎯 ' + esc(t("tamimDaily")) + '</button>' +
+        '<button data-action="tamim-anthem">🎵 ' + esc(t("tamimAnthem")) + '</button>' +
+        '<button data-action="tamim-hide">👋 ' + esc(t("tamimHide")) + '</button>' +
+        '</div>';
+    }
+    html += '<button class="tamim-char-btn" data-action="tamim-tap" aria-label="' +
+      esc(t("tamimName")) + '" title="' + esc(t("tamimName")) + '">' +
+      tamimCharHtml() + '</button>';
+    root.innerHTML = html;
+  }
+  function tamimWalk() {
+    if (tamimState().hidden || tamim.menu || tamimReducedMotion()) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    tamim.facing = tamim.side === "a" ? "right" : "left";
+    tamim.side = tamim.side === "a" ? "b" : "a";
+    tamim.walking = true;
+    tamim.mood = "walk";
+    renderTamim();
+    setTimeout(function () {
+      tamim.walking = false;
+      tamim.facing = tamim.side === "a" ? "right" : "left";
+      if (Date.now() >= tamim.moodUntil) tamim.mood = tamimBaseMood();
+      renderTamim();
+    }, 3200);
+  }
+  function tamimOnRender(prevView) {
+    if (!tamim.walking && Date.now() >= tamim.moodUntil)
+      tamim.mood = tamimBaseMood();
+    if (view !== prevView) {
+      tamim.menu = false;
+      tamim.moodUntil = 0;
+      if (!tamim.walking) tamim.mood = tamimBaseMood();
+      if (view === "celebrate" && tamim.pending) {
+        var cat = tamim.pending;
+        tamim.pending = null;
+        if (cat === "streak") tamim.streakCheered = true;
+        tamimReact(cat, "happy");
+        return;
+      }
+      if (view === "path" || view === "sections") {
+        if (!tamim.greeted) {
+          tamim.greeted = true;
+          tamimReact("greeting", "wave");
+          setTimeout(function () {
+            if (view === "path" && section() && !tamim.dailyReminded &&
+                !dailyDoneToday(prog()) && !tamim.menu) {
+              tamim.dailyReminded = true;
+              tamimReact("dailyReminder", "wave");
+            }
+          }, 7000);
+          return;
+        }
+        if (view === "path" && section()) {
+          var p = prog();
+          if (!dailyDoneToday(p) && !tamim.dailyReminded) {
+            tamim.dailyReminded = true;
+            tamimReact("dailyReminder", "wave");
+            return;
+          }
+          if (p.streak >= 3 && !tamim.streakCheered) {
+            tamim.streakCheered = true;
+            tamimReact("streak", "happy");
+            return;
+          }
+        }
+      } else if (view === "lesson" || view === "activity") {
+        if (tamim.suppressLessonBubble) {
+          tamim.suppressLessonBubble = false;
+        } else if (tamim.lessonBubbles < 3) {
+          tamim.lessonBubbles++;
+          tamimReact("lesson", "think");
+          return;
+        }
+      }
+    }
+    renderTamim();
+  }
+  function startTamim() {
+    if (tamim.started) return;
+    tamim.started = true;
+    renderTamim();
+    if (!tamimReducedMotion()) {
+      setTimeout(tamimWalk, 14000);
+      setInterval(tamimWalk, 20000);
+    }
+  }
+
   /* ---------------- render root ---------------- */
   function render(keepScroll) {
+    var prevView = tamim.lastView;
     setDir();
     var app = document.getElementById("app");
     if (view === "sections" || !section()) app.innerHTML = renderSections();
@@ -1314,6 +1529,8 @@
     else if (view === "anthems") app.innerHTML = renderAnthems();
     else if (view === "anthem") app.innerHTML = renderAnthem();
     if (!keepScroll) window.scrollTo(0, 0);
+    tamimOnRender(prevView);
+    tamim.lastView = view;
   }
 
   /* ---------------- events ---------------- */
@@ -1410,6 +1627,7 @@
         } else {
           activity.errors++; sound("wrong");
           activity.lastWhy = L(stepAct.steps[expected].why);
+          tamimReact("wrong", "sad");
           render();
         }
         break;
@@ -1429,8 +1647,8 @@
           q = { correct: activity.rounds[activity.idx].correct };
         } else q = a.quiz[activity.idx];
         activity.checked = true;
-        if (activity.selected === q.correct) sound("correct");
-        else { activity.errors++; sound("wrong"); }
+        if (activity.selected === q.correct) { sound("correct"); tamimReact("correct", "happy"); }
+        else { activity.errors++; sound("wrong"); tamimReact("wrong", "sad"); }
         render(); break;
       }
       case "act-continue": {
@@ -1453,6 +1671,7 @@
           activity.errors++; sound("wrong");
           var target = activityById("compass").directions.filter(function (d) { return d.id === r.dir; })[0];
           activity.lastWhy = L(target.why);
+          tamimReact("wrong", "sad");
           render();
         }
         break;
@@ -1474,9 +1693,41 @@
           if (sel !== item.useful) { activity.errors++; activity.packWhys.push(L(item.why)); }
         });
         sound(activity.errors === 0 ? "correct" : "wrong");
+        tamimReact(activity.errors === 0 ? "correct" : "wrong",
+          activity.errors === 0 ? "happy" : "sad");
         render(); break;
       }
       case "pack-continue": finishActivity(); break;
+      case "tamim-tap":
+        tamim.menu = !tamim.menu;
+        if (tamim.menu && !tamim.bubble) tamimSay({ kind: "phrase", cat: "greeting" }, "wave", 6000);
+        sound("pop"); renderTamim(); break;
+      case "tamim-tip": {
+        var tips = window.TAMIM_TIPS || [];
+        if (tips.length) {
+          var ts = tamimState();
+          var tipIdx = ((ts.tipIndex || 0) % tips.length + tips.length) % tips.length;
+          ts.tipIndex = tipIdx + 1; save();
+          tamimSay({ kind: "tip", idx: tipIdx }, "happy", 9000);
+        }
+        sound("pop"); break;
+      }
+      case "tamim-daily":
+        tamim.menu = false;
+        if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
+        tamim.suppressLessonBubble = true;
+        startDaily(); break;
+      case "tamim-anthem":
+        tamim.menu = false;
+        if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
+        stopAnthemAudio(); anthemMsg = null;
+        view = "anthems"; sound("click"); render(); break;
+      case "tamim-hide":
+        tamim.menu = false; tamim.bubble = null;
+        tamimState().hidden = true; save(); sound("pop"); renderTamim(); break;
+      case "tamim-show":
+        tamimState().hidden = false; save(); sound("pop");
+        tamimSay({ kind: "phrase", cat: "greeting" }, "wave", 5000); break;
       case "change-section": view = "sections"; render(); break;
       case "sound-toggle":
         if (state.sound) stopAnthemAudio();
@@ -1492,4 +1743,5 @@
   });
 
   render();
+  startTamim();
 })();
