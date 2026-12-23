@@ -519,3 +519,112 @@ h1,h2,h3{margin:.2em 0}
   .wilaya-tile .w-name{font-size:13.5px}
   .enc-open .ico{font-size:30px}
 }
+
+/* ---------- patrol competition, certificates, camp tools ---------- */
+.patrol-banner{background:linear-gradient(135deg,#7c2d12,#dc2626)}
+.certs-banner{background:linear-gradient(135deg,#713f12,#d97706)}
+.tools-banner{background:linear-gradient(135deg,#164e63,#0891b2)}
+.field-label{display:block;font-weight:800;margin:14px 0 6px;font-size:15px}
+.pick-row{display:flex;flex-wrap:wrap;gap:8px}
+.pick-btn{width:48px;height:48px;border-radius:14px;border:2px solid var(--border);
+  background:#fff;font-size:24px;display:flex;align-items:center;justify-content:center}
+.pick-btn.active{border-color:var(--green);background:var(--green-light);
+  box-shadow:0 3px 0 var(--green-dark)}
+.color-pick{border-radius:50%}
+.patrol-head{display:flex;align-items:center;gap:14px;background:#fff;
+  border:3px solid var(--green);border-radius:var(--radius);padding:14px;margin:12px 0}
+.patrol-emblem{width:62px;height:62px;border-radius:50%;flex:none;font-size:32px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.patrol-head-txt{min-width:0}
+.patrol-head-txt h3{font-size:20px;overflow-wrap:anywhere}
+.patrol-head-txt p{margin:3px 0 0;line-height:1.55}
+.code-row{display:flex;gap:9px;align-items:stretch}
+.code-row .search-input{flex:1;min-width:0;margin-top:0}
+.code-row .btn{width:auto;flex:none}
+.patrol-code{flex:1;min-width:0;background:#f9fafb;border:2px dashed var(--border);
+  border-radius:14px;padding:12px;font-size:14px;font-weight:800;
+  overflow-wrap:anywhere;display:flex;align-items:center}
+.mission-card{margin:10px 0}
+.mission-top{display:flex;align-items:center;gap:10px}
+.mission-top .ico{font-size:28px;line-height:1}
+.mission-top b{flex:1;min-width:0;line-height:1.45}
+.mission-count{font-weight:900;color:var(--green-dark);white-space:nowrap}
+.mission-card .progress-track{margin:11px 0 4px}
+.patrol-avatar{border-radius:50%;width:38px;height:38px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center}
+.scout-card{background:linear-gradient(145deg,#14532d,#16a34a 60%,#65a30d);
+  color:#fff;border-radius:22px;padding:18px;margin:14px 0;
+  box-shadow:0 8px 0 rgba(20,83,45,.45);position:relative;overflow:hidden}
+.scout-card-top{display:flex;align-items:center;gap:11px}
+.scout-card-fleur{font-size:38px;line-height:1}
+.scout-card-title{font-size:20px;font-weight:900;line-height:1.25}
+.scout-card-game{font-size:13px;opacity:.92}
+.scout-card-tamim{margin-inline-start:auto;background:rgba(255,255,255,.2);
+  border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.scout-card-name{font-size:27px;font-weight:900;margin:15px 0 11px;overflow-wrap:anywhere}
+.scout-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px}
+.scout-card-grid small{display:block;opacity:.88;font-size:12.5px}
+.scout-card-grid b{font-size:16.5px;overflow-wrap:anywhere}
+.deco-code{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;width:118px;
+  background:#fff;padding:7px;border-radius:10px;margin:16px auto 4px}
+.deco-code span{aspect-ratio:1;background:#e5e7eb;border-radius:2px}
+.deco-code span.on{background:#14532d}
+.scout-card-note{color:#dcfce7;font-size:12.5px;margin:6px 0 0}
+.cert-card.locked{opacity:.72}
+.certificate{background:#fffdf5;border:4px solid var(--green);
+  outline:2px solid var(--amber);outline-offset:-13px;border-radius:10px;
+  padding:34px 20px 26px;margin:14px 0;text-align:center}
+.cert-fleur{font-size:46px;line-height:1}
+.cert-game{font-weight:900;color:var(--green-dark);font-size:17px;margin-top:5px}
+.certificate h2{font-size:25px;line-height:1.45;margin:12px 0 4px}
+.cert-name{font-size:30px;font-weight:900;color:#b45309;margin:9px 0;
+  overflow-wrap:anywhere}
+.certificate p{line-height:1.7;font-size:16.5px}
+.cert-seal{font-size:44px;line-height:1.2}
+.tool-big{font-size:40px;font-weight:900;color:var(--green-dark);margin:16px 0}
+.compass-wrap{position:relative;width:238px;height:238px;margin:18px auto 6px}
+.compass-dial{position:absolute;inset:0;border-radius:50%;background:#fff;
+  border:4px solid var(--green);box-shadow:0 6px 0 rgba(0,0,0,.16);
+  transition:transform .18s linear}
+.compass-pt{position:absolute;font-weight:900;font-size:21px;color:var(--muted)}
+.pt-n{top:9px;left:50%;transform:translateX(-50%);color:var(--red)}
+.pt-s{bottom:9px;left:50%;transform:translateX(-50%)}
+.pt-e{right:13px;top:50%;transform:translateY(-50%)}
+.pt-w{left:13px;top:50%;transform:translateY(-50%)}
+.compass-needle{position:absolute;left:50%;top:15%;width:8px;height:35%;
+  margin-left:-4px;background:linear-gradient(180deg,var(--red) 0 72%,#9ca3af 72%);
+  border-radius:99px 99px 4px 4px;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.compass-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:29px;background:#fff;border-radius:50%;width:54px;height:54px;
+  display:flex;align-items:center;justify-content:center;
+  border:3px solid var(--green-light)}
+.range-input{width:100%;height:44px;accent-color:var(--green)}
+.flash-overlay{position:fixed;inset:0;z-index:90;background:#fff;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:0 18px calc(26px + env(safe-area-inset-bottom))}
+.flash-overlay.flash-red{background:#7f1d1d}
+.flash-overlay.flash-sos{background:#fff}
+.flash-overlay.flash-sos.flash-dark{background:#111827}
+.flash-off{border:none;border-radius:999px;padding:15px 28px;font-size:17px;
+  font-weight:900;background:rgba(17,24,39,.82);color:#fff;min-height:54px}
+.pack-list{display:flex;flex-direction:column;gap:8px;margin-top:13px}
+.pack-row{display:flex;gap:8px;align-items:stretch}
+.pack-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;
+  text-align:start;background:#fff;border:2px solid var(--border);
+  border-radius:15px;padding:12px 13px;font-size:16px;font-weight:700;
+  color:var(--ink);min-height:54px}
+.pack-row.on .pack-toggle{background:var(--green-light);border-color:var(--green)}
+.pack-row.on .pack-toggle span:last-child{text-decoration:line-through;color:var(--muted)}
+.pack-check{font-size:21px;line-height:1}
+.pack-toggle .ico{font-size:23px;line-height:1}
+.pack-remove{width:50px;border:2px solid var(--border);border-radius:15px;
+  background:#fff;color:var(--red);font-size:18px;font-weight:900}
+@media (max-width:380px){
+  .scout-card-grid{gap:8px 10px}
+  .scout-card-name{font-size:24px}
+  .compass-wrap{width:216px;height:216px}
+  .tool-big{font-size:34px}
+  .certificate{padding:28px 14px 22px}
+  .cert-name{font-size:26px}
+}

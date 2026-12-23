@@ -13,6 +13,13 @@
   var WILAYA_REGIONS = window.WILAYA_REGIONS || [];
   var ENCYCLOPEDIA = window.ENCYCLOPEDIA || [];
   var ENCYCLOPEDIA_CATS = window.ENCYCLOPEDIA_CATS || [];
+  var PATROL_RIVALS = window.PATROL_RIVALS || [];
+  var PATROL_EMBLEMS = window.PATROL_EMBLEMS || ["⚜️"];
+  var PATROL_COLORS = window.PATROL_COLORS || ["#16a34a"];
+  var PATROL_MISSIONS = window.PATROL_MISSIONS || [];
+  var SCOUT_RANKS = window.SCOUT_RANKS || [{ min: 0, name: { ar: "كشاف", en: "Scout" } }];
+  var PACKING_ITEMS = window.PACKING_ITEMS || [];
+  var WHISTLE_SIGNALS = window.WHISTLE_SIGNALS || [];
 
   /* ---------------- state ---------------- */
   function defaultProg() {
@@ -24,7 +31,10 @@
       weekKey: null, weeklyXp: 0, tier: 0, lastWeekRank: null,
       leagueTop3: false, leagueFirst: false,
       daily: null, dailyCount: 0, anthems: {},
-      wilayas: {}, wilayaRegions: {}, encRead: {}, encFav: {}
+      wilayas: {}, wilayaRegions: {}, encRead: {}, encFav: {},
+      patrol: null, patrolClaims: {}, certDates: {},
+      scoutName: "", joinedAt: null,
+      pack: { checked: {}, custom: [] }, weekStats: null
     };
   }
   function loadState() {
@@ -58,6 +68,7 @@
       if (!p[k] || typeof p[k] !== "object") p[k] = {};
     });
     ensureLeague(p);
+    ensureClub(p);
     regenHearts(p);
     return p;
   }
@@ -243,6 +254,13 @@
   var encQuery = "";     // encyclopedia search text
   var encId = null;      // open encyclopedia entry id
   var encMsg = null;     // reward message on the entry screen
+  var patrolMsg = null;  // status/reward message on the patrol screen
+  var patrolEmblemSel = PATROL_EMBLEMS[0];
+  var patrolColorSel = PATROL_COLORS[0];
+  var certId = null;     // open certificate id
+  var certMsg = null;    // status message on certificates screens
+  var toolId = null;     // open camp tool id
+  var toolMsg = null;    // status message on a camp tool screen
   /* «تميم الكشاف» floating assistant session state (prefs persist in
      state.tamim; mood/bubble/menu are per-session only). */
   var tamim = { side: "a", facing: "right", mood: "idle", moodUntil: 0,
@@ -274,7 +292,8 @@
       ["badges", "🏅", t("badges")], ["profile", "👤", t("profile")]
     ];
     var html = '<nav class="bottomnav">';
-    var navView = ["anthems", "anthem", "map", "wilaya", "encyclopedia", "enc-entry"]
+    var navView = ["anthems", "anthem", "map", "wilaya", "encyclopedia", "enc-entry",
+      "patrol", "certs", "cert", "tools", "tool"]
       .indexOf(view) !== -1 ? "activities" : view;
     items.forEach(function (it) {
       html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (navView === it[0] ? "active" : "") + '">' +
@@ -562,6 +581,7 @@
     if (lesson.kind === "lesson") {
       xpGain = 10 + Math.round(accuracy / 10); gemGain = 5;
       p.completed[lesson.lessonIndex] = true;
+      weekStat(p, "lessons");
     } else if (lesson.kind === "final") {
       title = timeUp ? t("timeUp") : t("finalComplete");
       xpGain = 20; gemGain = 15;
@@ -573,6 +593,7 @@
         gemGain = lesson.correctFirst === lesson.total ? 10 : 5;
         p.daily = { date: window.LEAGUE.dateKey(new Date()), score: lesson.correctFirst };
         p.dailyCount = (p.dailyCount || 0) + 1;
+        weekStat(p, "daily");
       }
     } else {
       title = t("reviewComplete");
@@ -759,6 +780,17 @@
       '<button class="anthems-banner enc-banner" data-action="enc-open">' +
       '<span class="ico">📚</span><span class="txt"><b>' + esc(t("encTitle")) + '</b>' +
       '<small>' + esc(t("encBannerSub")) + '</small></span><span class="go">›</span></button>' +
+      '<button class="anthems-banner patrol-banner" data-action="patrol-open">' +
+      '<span class="ico">🏆</span><span class="txt"><b>' + esc(t("patrolTitle")) + '</b>' +
+      '<small>' + esc(t("patrolBannerSub")) +
+      (p.patrol ? ' · ' + esc(p.patrol.emblem + " " + p.patrol.name) : '') +
+      '</small></span><span class="go">›</span></button>' +
+      '<button class="anthems-banner certs-banner" data-action="certs-open">' +
+      '<span class="ico">🎓</span><span class="txt"><b>' + esc(t("certsTitle")) + '</b>' +
+      '<small>' + esc(t("certsBannerSub")) + '</small></span><span class="go">›</span></button>' +
+      '<button class="anthems-banner tools-banner" data-action="tools-open">' +
+      '<span class="ico">🧭</span><span class="txt"><b>' + esc(t("toolsTitle")) + '</b>' +
+      '<small>' + esc(t("toolsBannerSub")) + '</small></span><span class="go">›</span></button>' +
       '<div class="chip-row">';
     cats.forEach(function (c) {
       html += '<button class="chip' + (actFilter === c[0] ? " active" : "") +
@@ -834,6 +866,7 @@
     var gemGain = isNewBest ? stars * 5 : 2;
     addXp(p, xpGain); p.gems += gemGain;
     touchStreak(p);
+    weekStat(p, "activities");
     var actDef = activityById(activity.id);
     var newTier = badgeTier(Math.max(prevBest, stars));
     celebrate = { title: t("activityComplete") + (isNewBest ? " " + t("newBest") : ""),
@@ -1526,6 +1559,7 @@
       return;
     }
     p.wilayas[w.n] = true;
+    weekStat(p, "stamps");
     addXp(p, 10);
     touchStreak(p);
     mapQuiz.msg = t("quizPassed") + " ⭐ +10 XP";
@@ -1635,6 +1669,7 @@
     encMsg = null;
     if (!p.encRead[id]) {
       p.encRead[id] = true;
+      weekStat(p, "enc");
       addXp(p, 2);
       touchStreak(p);
       encMsg = t("encRewardDone");
@@ -1643,6 +1678,787 @@
     view = "enc-entry";
     sound("click");
     render();
+  }
+
+  /* ---------------- patrol competition, certificates, camp tools ----
+     All local to this device: rival patrols are simulated (seeded,
+     like the league), patrol codes only carry name/emblem/colour, and
+     camp tools use phone sensors only after the player taps to allow. */
+  function ensureClub(p) {
+    if (!p.patrol || typeof p.patrol !== "object") p.patrol = null;
+    if (!p.patrolClaims || typeof p.patrolClaims !== "object") p.patrolClaims = {};
+    if (!p.certDates || typeof p.certDates !== "object") p.certDates = {};
+    if (!p.pack || typeof p.pack !== "object") p.pack = { checked: {}, custom: [] };
+    if (!p.pack.checked || typeof p.pack.checked !== "object") p.pack.checked = {};
+    if (!Array.isArray(p.pack.custom)) p.pack.custom = [];
+    if (typeof p.scoutName !== "string") p.scoutName = "";
+    if (!p.joinedAt) p.joinedAt = window.LEAGUE.dateKey(new Date());
+    var wk = window.LEAGUE.weekKeyFor(new Date());
+    if (!p.weekStats || p.weekStats.weekKey !== wk) {
+      p.weekStats = { weekKey: wk, lessons: 0, activities: 0, stamps: 0,
+        enc: 0, dailyDays: {} };
+    }
+    if (!p.weekStats.dailyDays || typeof p.weekStats.dailyDays !== "object")
+      p.weekStats.dailyDays = {};
+    return p;
+  }
+  function weekStat(p, key) {
+    ensureClub(p);
+    if (key === "daily") p.weekStats.dailyDays[window.LEAGUE.dateKey(new Date())] = true;
+    else p.weekStats[key] = (p.weekStats[key] || 0) + 1;
+  }
+  /* Patrol code: TM- + base64url of "name|emblemIndex|colourIndex",
+     UTF-8 safe so Arabic patrol names survive the trip. */
+  function patrolCodeFor(patrol) {
+    var raw = patrol.name + "|" + PATROL_EMBLEMS.indexOf(patrol.emblem) +
+      "|" + PATROL_COLORS.indexOf(patrol.color);
+    var b64 = btoa(unescape(encodeURIComponent(raw)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return "TM-" + b64;
+  }
+  function decodePatrolCode(code) {
+    try {
+      var s = String(code || "").trim().replace(/^TM-/i, "")
+        .replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      var raw = decodeURIComponent(escape(atob(s)));
+      var parts = raw.split("|");
+      if (parts.length !== 3 || !parts[0].trim()) return null;
+      var ei = Number(parts[1]), ci = Number(parts[2]);
+      return { name: parts[0].trim().slice(0, 40),
+        emblem: PATROL_EMBLEMS[ei] || "⚜️",
+        color: PATROL_COLORS[ci] || PATROL_COLORS[0] };
+    } catch (e) { return null; }
+  }
+  function patrolMissionsForWeek(weekKey) {
+    var pool = PATROL_MISSIONS.slice();
+    var rand = window.LEAGUE.seededRandom(
+      window.LEAGUE.hashSeed("patrol-missions|" + weekKey));
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    return pool.slice(0, 3);
+  }
+  function missionProgress(p, mission) {
+    ensureClub(p);
+    if (mission.stat === "xp") return p.weeklyXp || 0;
+    if (mission.stat === "daily")
+      return Object.keys(p.weekStats.dailyDays).length;
+    return p.weekStats[mission.stat] || 0;
+  }
+  function patrolClaimedCount(p) {
+    var claims = (p.patrolClaims || {})[p.weekKey] || {};
+    return patrolMissionsForWeek(p.weekKey)
+      .filter(function (m) { return !!claims[m.id]; }).length;
+  }
+  function patrolScore(p) {
+    return (p.weeklyXp || 0) * 4 + patrolClaimedCount(p) * 50;
+  }
+  function rivalPatrolScore(rivalId, weekKey, dayIndex) {
+    var LG = window.LEAGUE;
+    var r = LG.seededRandom(LG.hashSeed("patrol|" + weekKey + "|" + rivalId))();
+    var target = 500 + Math.floor(Math.pow(r, 1.1) * 1001); // 500..1500
+    var pace = 0.8 + LG.seededRandom(
+      LG.hashSeed("patrol-pace|" + weekKey + "|" + rivalId))() * 0.45;
+    var day = Math.max(0, Math.min(6, dayIndex));
+    var frac = day === 6 ? 1 : Math.min(1, ((day + 1) / 7) * pace);
+    return Math.round(target * frac);
+  }
+  function patrolStandings(p) {
+    var LG = window.LEAGUE;
+    var rows = PATROL_RIVALS.map(function (r) {
+      return { id: r.id, name: r.name, emblem: r.emblem, color: r.color,
+        me: false, score: rivalPatrolScore(r.id, p.weekKey, LG.dayIndexFor(new Date())) };
+    });
+    if (p.patrol) rows.push({ id: "me", name: null, emblem: p.patrol.emblem,
+      color: p.patrol.color, me: true, score: patrolScore(p) });
+    rows.sort(function (a, b) { return b.score - a.score || (a.me ? -1 : b.me ? 1 : 0); });
+    rows.forEach(function (row, i) { row.rank = i + 1; });
+    return rows;
+  }
+  function renderPatrol() {
+    var p = ensureClub(prog());
+    var html = topbar() + '<div class="main"><h2>🏆 ' + esc(t("patrolTitle")) + '</h2>' +
+      '<p class="muted">' + esc(t("patrolSub")) + '</p>';
+    if (patrolMsg) html += '<div class="anthem-msg">' + esc(patrolMsg) + '</div>';
+    if (!p.patrol) {
+      html += '<div class="card"><h3>' + esc(t("patrolCreateTitle")) + '</h3>' +
+        '<label class="field-label">' + esc(t("patrolNameLabel")) + '</label>' +
+        '<input class="search-input" id="patrol-name" type="text" maxlength="40" placeholder="' +
+        esc(t("patrolNamePlaceholder")) + '">' +
+        '<label class="field-label">' + esc(t("patrolEmblemLabel")) + '</label><div class="pick-row">';
+      PATROL_EMBLEMS.forEach(function (e) {
+        html += '<button class="pick-btn' + (patrolEmblemSel === e ? " active" : "") +
+          '" data-action="patrol-emblem" data-id="' + e + '" aria-label="' + e + '">' + e + '</button>';
+      });
+      html += '</div><label class="field-label">' + esc(t("patrolColorLabel")) +
+        '</label><div class="pick-row">';
+      PATROL_COLORS.forEach(function (c) {
+        html += '<button class="pick-btn color-pick' + (patrolColorSel === c ? " active" : "") +
+          '" data-action="patrol-color" data-id="' + c + '" style="background:' + c +
+          '" aria-label="' + c + '"></button>';
+      });
+      html += '</div><div style="margin-top:14px"><button class="btn" data-action="patrol-create">' +
+        esc(t("patrolCreateBtn")) + '</button></div></div>' +
+        '<div class="card"><h3>' + esc(t("patrolJoinTitle")) + '</h3>' +
+        '<p class="muted">' + esc(t("patrolJoinSub")) + '</p>' +
+        '<input class="search-input" id="patrol-code" type="text" placeholder="' +
+        esc(t("patrolCodePlaceholder")) + '">' +
+        '<input class="search-input" id="patrol-join-name" type="text" maxlength="40" placeholder="' +
+        esc(t("patrolJoinNamePlaceholder")) + '">' +
+        '<div style="margin-top:14px"><button class="btn secondary" data-action="patrol-join">' +
+        esc(t("patrolJoinBtn")) + '</button></div></div>';
+    } else {
+      var rows = patrolStandings(p);
+      var me = rows.filter(function (r) { return r.me; })[0];
+      var left = weekTimeLeft();
+      html += '<div class="patrol-head" style="border-color:' + esc(p.patrol.color) + '">' +
+        '<div class="patrol-emblem" style="background:' + esc(p.patrol.color) + '">' +
+        esc(p.patrol.emblem) + '</div><div class="patrol-head-txt"><h3>' +
+        esc(p.patrol.name) + '</h3><p class="muted">' + esc(t("patrolYourScore")) +
+        ': <b>' + patrolScore(p) + '</b> · ' + esc(t("patrolRank")) + ': <b>#' +
+        me.rank + '</b> · ⏳ ' + left.days + ' ' + esc(t("daysWord")) + ' ' +
+        left.hours + ' ' + esc(t("hoursWord")) + '</p></div></div>' +
+        '<p class="muted">' + esc(t("patrolScoreHow")) + '</p>' +
+        '<div class="card"><label class="field-label">' + esc(t("patrolCodeLabel")) +
+        '</label><div class="code-row"><code class="patrol-code">' +
+        esc(patrolCodeFor(p.patrol)) + '</code>' +
+        '<button class="btn secondary small" data-action="patrol-copy">' +
+        esc(t("patrolCopyCode")) + '</button></div></div>' +
+        '<h3 style="margin-top:20px">🎯 ' + esc(t("patrolMissionsTitle")) + '</h3>' +
+        '<p class="muted">' + esc(t("patrolMissionsSub")) + '</p>';
+      var claims = (p.patrolClaims || {})[p.weekKey] || {};
+      patrolMissionsForWeek(p.weekKey).forEach(function (m) {
+        var progNow = Math.min(missionProgress(p, m), m.target);
+        var done = progNow >= m.target;
+        var pct = Math.round((progNow / m.target) * 100);
+        html += '<div class="card mission-card"><div class="mission-top"><span class="ico">' +
+          m.icon + '</span><b>' + esc(L(m.name)) + '</b>' +
+          '<span class="mission-count">' + progNow + '/' + m.target + '</span></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct +
+          '%"></div></div><p class="muted">' +
+          esc(t("patrolMissionReward").replace("{xp}", m.xp).replace("{gems}", m.gems)) + '</p>' +
+          (claims[m.id]
+            ? '<button class="btn secondary small" disabled>' + esc(t("patrolClaimed")) + '</button>'
+            : '<button class="btn small" data-action="patrol-claim" data-id="' + m.id + '"' +
+              (done ? "" : " disabled") + '>' + esc(t("patrolClaim")) + '</button>') +
+          '</div>';
+      });
+      html += '<h3 style="margin-top:20px">🏆 ' + esc(t("leagueTitle")) + '</h3><div class="league-list">';
+      rows.forEach(function (row) {
+        if (row.rank === 1) html += '<div class="zone-label up">' + esc(t("promotionZone")) + '</div>';
+        if (row.rank === 7) html += '<div class="zone-label down">' + esc(t("demotionZone")) + '</div>';
+        var zone = row.rank <= 2 ? " zone-up" : row.rank >= 7 ? " zone-down" : "";
+        html += '<div class="league-row' + zone + (row.me ? " me" : "") + '">' +
+          '<span class="league-rank">' + row.rank + '</span>' +
+          '<span class="league-avatar patrol-avatar" style="background:' + esc(row.color) +
+          '">' + esc(row.emblem) + '</span>' +
+          '<span class="league-name">' +
+          esc(row.me ? p.patrol.name + " (" + t("patrolYou") + ")" : L(row.name)) +
+          '</span><span class="league-xp">⭐ ' + row.score + '</span></div>';
+      });
+      html += '</div><div style="margin-top:16px"><button class="btn danger" ' +
+        'data-action="patrol-leave">' + esc(t("patrolLeave")) + '</button></div>';
+    }
+    return html + '</div>' + bottomNav();
+  }
+
+  /* ---------------- certificates & scout card ---------------- */
+  function rankFor(p) {
+    var rank = SCOUT_RANKS[0];
+    SCOUT_RANKS.forEach(function (r) { if (p.xp >= r.min) rank = r; });
+    return rank;
+  }
+  function badgesEarnedCount(p) {
+    return ACTIVITIES.filter(function (a) { return (p.activities[a.id] || 0) > 0; }).length;
+  }
+  function certDefs(p) {
+    var s = section();
+    var lessons = Object.keys(p.completed).length;
+    return [
+      { id: "path", icon: "🗺️",
+        name: { ar: "شهادة إكمال المسار", en: "Path Completion Certificate" },
+        req: { ar: "أنهِ كل دروس مرحلتك", en: "Finish every lesson in your section" },
+        got: !!s && lessons >= lessonCount(s) },
+      { id: "gold10", icon: "🥇",
+        name: { ar: "شهادة الشارات الذهبية", en: "Golden Badges Certificate" },
+        req: { ar: "احصل على 10 شارات ذهبية", en: "Earn 10 gold activity badges" },
+        got: goldBadges(p) >= 10 },
+      { id: "wilayas58", icon: "🇩🇿",
+        name: { ar: "شهادة جامع الولايات", en: "Wilaya Collector Certificate" },
+        req: { ar: "اجمع طوابع الولايات الـ58 كلها", en: "Collect all 58 wilaya stamps" },
+        got: WILAYAS.length > 0 && stampCount(p) >= WILAYAS.length },
+      { id: "streak30", icon: "🔥",
+        name: { ar: "شهادة المثابرة", en: "Perseverance Certificate" },
+        req: { ar: "حافظ على سلسلة 30 يوماً", en: "Keep a 30-day streak" },
+        got: p.streak >= 30 },
+      { id: "enc25", icon: "📚",
+        name: { ar: "شهادة قارئ الموسوعة", en: "Encyclopedia Reader Certificate" },
+        req: { ar: "اقرأ 25 مقالاً في الموسوعة الكشفية", en: "Read 25 scout encyclopedia entries" },
+        got: Object.keys(p.encRead || {}).length >= 25 },
+      { id: "xp1000", icon: "⭐",
+        name: { ar: "شهادة نجم الكشافة", en: "Scout Star Certificate" },
+        req: { ar: "اجمع 1000 نقطة XP", en: "Earn 1000 XP" },
+        got: p.xp >= 1000 },
+      { id: "badges25", icon: "🎖️",
+        name: { ar: "شهادة جامع الشارات", en: "Badge Collector Certificate" },
+        req: { ar: "افتح 25 شارة نشاطات", en: "Unlock 25 activity badges" },
+        got: badgesEarnedCount(p) >= 25 },
+      { id: "daily14", icon: "🌅",
+        name: { ar: "شهادة بطل التحدي اليومي", en: "Daily Challenge Certificate" },
+        req: { ar: "أنهِ 14 تحدياً يومياً", en: "Finish 14 daily challenges" },
+        got: (p.dailyCount || 0) >= 14 }
+    ];
+  }
+  function decorativeCodeHtml(seedText) {
+    var rand = window.LEAGUE.seededRandom(window.LEAGUE.hashSeed("card|" + seedText));
+    var cells = "";
+    for (var i = 0; i < 144; i++)
+      cells += '<span class="' + (rand() > 0.52 ? "on" : "") + '"></span>';
+    return '<div class="deco-code" aria-hidden="true">' + cells + '</div>';
+  }
+  function renderCerts() {
+    var p = ensureClub(prog()), s = section();
+    var changed = false;
+    certDefs(p).forEach(function (c) {
+      if (c.got && !p.certDates[c.id]) {
+        p.certDates[c.id] = window.LEAGUE.dateKey(new Date()); changed = true;
+      }
+    });
+    if (changed) save();
+    var html = topbar() + '<div class="main"><h2>🎓 ' + esc(t("certsTitle")) + '</h2>' +
+      '<p class="muted">' + esc(t("certsSub")) + '</p>';
+    if (certMsg) html += '<div class="anthem-msg">' + esc(certMsg) + '</div>';
+    html += '<div class="card"><label class="field-label">' + esc(t("scoutNameLabel")) +
+      '</label><div class="code-row"><input class="search-input" id="scout-name" type="text" ' +
+      'maxlength="40" value="' + esc(p.scoutName) + '" placeholder="' +
+      esc(t("scoutNamePlaceholder")) + '">' +
+      '<button class="btn small" data-action="scout-name-save">' + esc(t("scoutNameSave")) +
+      '</button></div></div>' +
+      '<div class="scout-card"><div class="scout-card-top"><span class="scout-card-fleur">⚜️</span>' +
+      '<div><div class="scout-card-title">' + esc(t("scoutCardTitle")) + '</div>' +
+      '<div class="scout-card-game">' + esc(t("appName")) + '</div></div>' +
+      '<span class="scout-card-tamim">' + esc(t("tamimName")) + '</span></div>' +
+      '<div class="scout-card-name">' + esc(p.scoutName || "—") + '</div>' +
+      '<div class="scout-card-grid">' +
+      '<div><small>' + esc(t("scoutCardRank")) + '</small><b>' + esc(L(rankFor(p).name)) + '</b></div>' +
+      '<div><small>' + esc(t("scoutCardSection")) + '</small><b>' + esc(s ? L(s.name) : "—") + '</b></div>' +
+      '<div><small>⭐ XP</small><b>' + p.xp + '</b></div>' +
+      '<div><small>' + esc(t("scoutCardBadges")) + '</small><b>' + badgesEarnedCount(p) +
+      '/' + ACTIVITIES.length + '</b></div>' +
+      '<div><small>' + esc(t("scoutCardStamps")) + '</small><b>' + stampCount(p) +
+      '/' + WILAYAS.length + '</b></div>' +
+      '<div><small>🔥 ' + esc(t("streak")) + '</small><b>' + p.streak + '</b></div>' +
+      '<div><small>' + esc(t("scoutCardJoined")) + '</small><b>' + esc(p.joinedAt) + '</b></div>' +
+      (p.patrol ? '<div><small>🏆 ' + esc(t("patrolYou")) + '</small><b>' +
+        esc(p.patrol.emblem + " " + p.patrol.name) + '</b></div>' : '') +
+      '</div>' +
+      decorativeCodeHtml(p.scoutName + "|" + p.xp + "|" + badgesEarnedCount(p)) +
+      '<p class="muted center scout-card-note">' + esc(t("scoutCardCodeNote")) + '</p></div>' +
+      '<h3 style="margin-top:22px">🎓 ' + esc(t("certsListTitle")) + '</h3><div class="anthem-list">';
+    certDefs(p).forEach(function (c) {
+      html += '<div class="card cert-card' + (c.got ? "" : " locked") + '">' +
+        '<div class="mission-top"><span class="ico">' + c.icon + '</span><b>' +
+        esc(L(c.name)) + '</b><span class="mission-count">' +
+        esc(t(c.got ? "certUnlocked" : "certLocked")) + '</span></div>' +
+        '<p class="muted">' + esc(t("certRequirement").replace("{req}", L(c.req))) +
+        (c.got && p.certDates[c.id] ? ' · ' + esc(t("certDate")) + ': ' +
+          esc(p.certDates[c.id]) : '') + '</p>' +
+        (c.got ? '<button class="btn small" data-action="cert-open" data-id="' + c.id +
+          '">' + esc(t("certView")) + '</button>' : '') + '</div>';
+    });
+    return html + '</div></div>' + bottomNav();
+  }
+  function certById(p, id) {
+    var defs = certDefs(p);
+    for (var i = 0; i < defs.length; i++) if (defs[i].id === id) return defs[i];
+    return null;
+  }
+  function renderCert() {
+    var p = ensureClub(prog()), s = section(), c = certById(p, certId);
+    if (!c || !c.got) { view = "certs"; return renderCerts(); }
+    var html = topbar() + '<div class="main">' +
+      '<button class="back-btn" data-action="certs-open">‹ ' + esc(t("certBack")) + '</button>';
+    if (certMsg) html += '<div class="anthem-msg">' + esc(certMsg) + '</div>';
+    html += '<div class="certificate"><div class="cert-fleur">⚜️</div>' +
+      '<div class="cert-game">' + esc(t("certGameName")) + '</div>' +
+      '<h2>' + c.icon + ' ' + esc(L(c.name)) + '</h2>' +
+      '<p class="muted">' + esc(t("certAwardedTo")) + '</p>' +
+      '<div class="cert-name">' + esc(p.scoutName || "—") + '</div>' +
+      '<p>' + esc(t("certFor")) + '<br><b>' + esc(L(c.req)) + '</b></p>' +
+      '<p class="muted">' + esc(s ? L(s.name) : "") + ' · ' + esc(L(rankFor(p).name)) +
+      '<br>' + esc(t("certDate")) + ': ' + esc(p.certDates[c.id] || "") + '</p>' +
+      '<div class="cert-seal">🏅</div></div>' +
+      '<div class="row-btns"><button class="btn" data-action="cert-download">' +
+      esc(t("certDownload")) + '</button>' +
+      '<button class="btn secondary" data-action="cert-share">' +
+      esc(t("certShare")) + '</button></div></div>' + bottomNav();
+    return html;
+  }
+  function drawCertificate(c, p) {
+    var canvas = document.createElement("canvas");
+    canvas.width = 1000; canvas.height = 700;
+    var ctx = canvas.getContext("2d");
+    var s = section();
+    ctx.fillStyle = "#fffdf5"; ctx.fillRect(0, 0, 1000, 700);
+    ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 10;
+    ctx.strokeRect(24, 24, 952, 652);
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3;
+    ctx.strokeRect(44, 44, 912, 612);
+    ctx.textAlign = "center";
+    ctx.direction = lang() === "ar" ? "rtl" : "ltr";
+    ctx.fillStyle = "#15803d";
+    ctx.font = "64px sans-serif";
+    ctx.fillText("⚜️", 500, 120);
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText(t("certGameName"), 500, 172);
+    ctx.fillStyle = "#1f2937";
+    ctx.font = "bold 46px sans-serif";
+    ctx.fillText(c.icon + " " + L(c.name), 500, 248);
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "26px sans-serif";
+    ctx.fillText(t("certAwardedTo"), 500, 312);
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 54px sans-serif";
+    ctx.fillText(p.scoutName || "—", 500, 388);
+    ctx.fillStyle = "#1f2937";
+    ctx.font = "28px sans-serif";
+    ctx.fillText(t("certFor"), 500, 452);
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText(L(c.req), 500, 500);
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "24px sans-serif";
+    ctx.fillText((s ? L(s.name) : "") + " · " + L(rankFor(p).name), 500, 564);
+    ctx.fillText(t("certDate") + ": " + (p.certDates[c.id] || ""), 500, 604);
+    ctx.font = "52px sans-serif";
+    ctx.fillText("🏅", 500, 664);
+    return canvas;
+  }
+  function downloadCertificate() {
+    var p = ensureClub(prog()), c = certById(p, certId);
+    if (!c) return;
+    if (!p.scoutName.trim()) { certMsg = t("scoutNameNeeded"); render(true); return; }
+    var canvas = drawCertificate(c, p);
+    var a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "certificate-" + c.id + ".png";
+    document.body.appendChild(a);
+    a.click();
+    if (a.remove) a.remove();
+    sound("complete");
+  }
+  function shareCertificate() {
+    var p = ensureClub(prog()), c = certById(p, certId);
+    if (!c) return;
+    if (!p.scoutName.trim()) { certMsg = t("scoutNameNeeded"); render(true); return; }
+    var canvas = drawCertificate(c, p);
+    function fallback() { certMsg = t("certShareFail"); render(true); }
+    if (!canvas.toBlob || !navigator.share) { fallback(); return; }
+    canvas.toBlob(function (blob) {
+      try {
+        var file = new File([blob], "certificate-" + c.id + ".png",
+          { type: "image/png" });
+        if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+          fallback(); return;
+        }
+        navigator.share({ files: [file], title: L(c.name),
+          text: t("certGameName") + " — " + L(c.name) })
+          .catch(function () { /* player cancelled */ });
+      } catch (e) { fallback(); }
+    }, "image/png");
+  }
+
+  /* ---------------- real camp tools ----------------
+     Sensors/camera are only touched after the player taps a button
+     that asks for them; every tool has an honest fallback. */
+  var toolState = {
+    compass: { heading: 0, live: false, handler: null },
+    flash: { mode: null, interval: null, stream: null },
+    steps: { count: 0, running: false, handler: null, lastAt: 0, lastMag: 0 },
+    timer: { mode: "stopwatch", running: false, startAt: 0, elapsed: 0,
+      remain: 0, interval: null, done: false }
+  };
+  function stopTools() {
+    var f = toolState.flash;
+    if (f.interval) { clearInterval(f.interval); f.interval = null; }
+    if (f.stream) {
+      try {
+        f.stream.getTracks().forEach(function (tr) { tr.stop(); });
+      } catch (e) { /* already stopped */ }
+      f.stream = null;
+    }
+    f.mode = null;
+    var ov = document.getElementById("flash-overlay");
+    if (ov && ov.remove) ov.remove();
+    var c = toolState.compass;
+    if (c.handler && window.removeEventListener)
+      window.removeEventListener("deviceorientation", c.handler);
+    c.handler = null; c.live = false;
+    var st = toolState.steps;
+    if (st.handler && window.removeEventListener)
+      window.removeEventListener("devicemotion", st.handler);
+    st.handler = null; st.running = false;
+    var tm = toolState.timer;
+    if (tm.interval) { clearInterval(tm.interval); tm.interval = null; }
+    if (tm.running && tm.mode === "stopwatch")
+      tm.elapsed += Date.now() - tm.startAt;
+    tm.running = false;
+  }
+  function cardinalName(deg) {
+    var keys = ["compassNorth", "compassNE", "compassEast", "compassSE",
+      "compassSouth", "compassSW", "compassWest", "compassNW"];
+    return t(keys[Math.round(((deg % 360) + 360) % 360 / 45) % 8]);
+  }
+  function updateCompassDom() {
+    var deg = Math.round(((toolState.compass.heading % 360) + 360) % 360);
+    var dial = document.getElementById("compass-dial");
+    if (dial) dial.style.transform = "rotate(" + (-deg) + "deg)";
+    var label = document.getElementById("compass-label");
+    if (label) label.textContent = t("compassHeading") + ": " + deg + "° · " +
+      cardinalName(deg);
+  }
+  function startCompass() {
+    function listen() {
+      toolState.compass.handler = function (ev) {
+        var heading = null;
+        if (typeof ev.webkitCompassHeading === "number")
+          heading = ev.webkitCompassHeading;
+        else if (typeof ev.alpha === "number") heading = 360 - ev.alpha;
+        if (heading === null || isNaN(heading)) return;
+        toolState.compass.heading = heading;
+        toolState.compass.live = true;
+        updateCompassDom();
+      };
+      window.addEventListener("deviceorientation", toolState.compass.handler);
+      toolMsg = t("compassLive");
+      render(true);
+      setTimeout(function () {
+        if (!toolState.compass.live && view === "tool" && toolId === "compass") {
+          toolMsg = t("compassNoSensor");
+          render(true);
+        }
+      }, 2500);
+    }
+    var DOE = window.DeviceOrientationEvent;
+    if (!DOE) { toolMsg = t("compassNoSensor"); render(true); return; }
+    if (typeof DOE.requestPermission === "function") {
+      DOE.requestPermission().then(function (res) {
+        if (res === "granted") listen();
+        else { toolMsg = t("compassNoSensor"); render(true); }
+      }).catch(function () { toolMsg = t("compassNoSensor"); render(true); });
+    } else listen();
+  }
+  function setFlashMode(mode) {
+    var f = toolState.flash;
+    if (f.interval) { clearInterval(f.interval); f.interval = null; }
+    f.mode = mode;
+    var ov = document.getElementById("flash-overlay");
+    if (!mode) {
+      if (ov && ov.remove) ov.remove();
+      render(true);
+      return;
+    }
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "flash-overlay";
+      document.body.appendChild(ov);
+    }
+    ov.className = "flash-overlay flash-" + mode;
+    ov.innerHTML = '<button class="flash-off" data-action="flash-off">' +
+      esc(t("flashOff")) + ' ✕</button>';
+    if (mode === "sos") {
+      /* SOS in Morse: ··· −−− ··· with a pause, looping. */
+      var seq = [200, 200, 200, 600, 600, 600, 200, 200, 200];
+      var step = 0, on = true;
+      var tick = function () {
+        ov.classList.toggle("flash-dark", !on);
+        var wait = on ? seq[step] : 200;
+        if (!on) step++;
+        if (step >= seq.length) { step = 0; wait = 1200; }
+        on = !on;
+        f.interval = setTimeout(tick, wait);
+      };
+      tick();
+    }
+  }
+  function startTorch() {
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) {
+      toolMsg = t("flashTorchFail"); render(true); return;
+    }
+    md.getUserMedia({ video: { facingMode: "environment" } })
+      .then(function (stream) {
+        toolState.flash.stream = stream;
+        var track = stream.getVideoTracks()[0];
+        return track.applyConstraints({ advanced: [{ torch: true }] });
+      })
+      .then(function () { toolState.flash.mode = "torch"; render(true); })
+      .catch(function () {
+        if (toolState.flash.stream) {
+          try {
+            toolState.flash.stream.getTracks()
+              .forEach(function (tr) { tr.stop(); });
+          } catch (e) { /* ignore */ }
+          toolState.flash.stream = null;
+        }
+        toolMsg = t("flashTorchFail"); render(true);
+      });
+  }
+  function playWhistle(signal) {
+    if (!state.sound) { toolMsg = t("whistleMuted"); render(true); return; }
+    toolMsg = null;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.resume) audioCtx.resume();
+      var at = audioCtx.currentTime + 0.03;
+      signal.pattern.forEach(function (dur, i) {
+        if (i % 2 === 1) { at += dur; return; } // odd entries are gaps
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        var lfo = audioCtx.createOscillator(), lfoGain = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = 2150;
+        lfo.type = "sine"; lfo.frequency.value = 32;
+        lfoGain.gain.value = 260;
+        lfo.connect(lfoGain); lfoGain.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.16, at + 0.03);
+        g.gain.setValueAtTime(0.16, at + Math.max(0.04, dur - 0.04));
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(at); lfo.start(at);
+        o.stop(at + dur + 0.02); lfo.stop(at + dur + 0.02);
+        at += dur;
+      });
+    } catch (e) { /* sound is optional */ }
+    render(true);
+  }
+  function updateStepsDom() {
+    var n = document.getElementById("steps-count");
+    if (n) n.textContent = toolState.steps.count;
+    var d = document.getElementById("steps-dist");
+    if (d) d.textContent = Math.round(toolState.steps.count * 0.7);
+  }
+  function startSteps() {
+    function listen() {
+      var st = toolState.steps;
+      st.handler = function (ev) {
+        var a = ev.accelerationIncludingGravity || ev.acceleration;
+        if (!a) return;
+        var mag = Math.sqrt((a.x || 0) * (a.x || 0) +
+          (a.y || 0) * (a.y || 0) + (a.z || 0) * (a.z || 0));
+        var now = Date.now();
+        if (mag > 13 && st.lastMag <= 13 && now - st.lastAt > 300) {
+          st.count++; st.lastAt = now; updateStepsDom();
+        }
+        st.lastMag = mag;
+      };
+      window.addEventListener("devicemotion", st.handler);
+      st.running = true;
+      toolMsg = null;
+      render(true);
+    }
+    var DME = window.DeviceMotionEvent;
+    if (!DME) { toolMsg = t("stepsNoSensor"); render(true); return; }
+    if (typeof DME.requestPermission === "function") {
+      DME.requestPermission().then(function (res) {
+        if (res === "granted") listen();
+        else { toolMsg = t("stepsNoSensor"); render(true); }
+      }).catch(function () { toolMsg = t("stepsNoSensor"); render(true); });
+    } else listen();
+  }
+  function fmtClock(ms) {
+    var total = Math.max(0, Math.round(ms / 1000));
+    var m = Math.floor(total / 60), s = total % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function timerDisplayMs() {
+    var tm = toolState.timer;
+    if (tm.mode === "stopwatch")
+      return tm.elapsed + (tm.running ? Date.now() - tm.startAt : 0);
+    return tm.running ? Math.max(0, tm.remain - (Date.now() - tm.startAt))
+      : tm.remain;
+  }
+  function updateTimerDom() {
+    var el = document.getElementById("timer-display");
+    if (el) el.textContent = fmtClock(timerDisplayMs());
+  }
+  function startTimerTool() {
+    var tm = toolState.timer;
+    if (tm.mode === "countdown" && !tm.running && tm.remain <= 0) {
+      var input = document.getElementById("timer-minutes");
+      var mins = input ? Number(input.value) : 5;
+      if (!mins || mins <= 0) mins = 5;
+      tm.remain = Math.min(180, mins) * 60000;
+    }
+    tm.done = false;
+    tm.running = true;
+    tm.startAt = Date.now();
+    if (tm.interval) clearInterval(tm.interval);
+    tm.interval = setInterval(function () {
+      updateTimerDom();
+      if (tm.mode === "countdown" && timerDisplayMs() <= 0) {
+        clearInterval(tm.interval); tm.interval = null;
+        tm.running = false; tm.remain = 0; tm.done = true;
+        sound("complete");
+        setTimeout(function () { sound("complete"); }, 450);
+        if (view === "tool" && toolId === "timer") render(true);
+      }
+    }, 250);
+    render(true);
+  }
+  function pauseTimerTool() {
+    var tm = toolState.timer;
+    if (tm.mode === "stopwatch" && tm.running)
+      tm.elapsed += Date.now() - tm.startAt;
+    if (tm.mode === "countdown" && tm.running)
+      tm.remain = Math.max(0, tm.remain - (Date.now() - tm.startAt));
+    tm.running = false;
+    if (tm.interval) { clearInterval(tm.interval); tm.interval = null; }
+    render(true);
+  }
+  function packItems(p) {
+    return PACKING_ITEMS.concat(p.pack.custom.map(function (text, i) {
+      return { id: "custom-" + i, icon: "🎒",
+        name: { ar: text, en: text }, custom: true };
+    }));
+  }
+  var TOOLS = [
+    ["compass", "🧭", "toolCompass", "toolCompassSub"],
+    ["flash", "🔦", "toolFlash", "toolFlashSub"],
+    ["whistle", "📣", "toolWhistle", "toolWhistleSub"],
+    ["steps", "🚶", "toolSteps", "toolStepsSub"],
+    ["packing", "🎒", "toolPacking", "toolPackingSub"],
+    ["timer", "⏱️", "toolTimer", "toolTimerSub"]
+  ];
+  function renderTools() {
+    var html = topbar() + '<div class="main"><h2>🧭 ' + esc(t("toolsTitle")) + '</h2>' +
+      '<p class="muted">' + esc(t("toolsSub")) + '</p><div class="activity-grid">';
+    TOOLS.forEach(function (tool) {
+      html += '<button class="activity-card" data-action="tool-open" data-id="' +
+        tool[0] + '"><div class="ico">' + tool[1] + '</div><div class="name">' +
+        esc(t(tool[2])) + '</div><div class="card-badge">' + esc(t(tool[3])) +
+        '</div></button>';
+    });
+    return html + '</div></div>' + bottomNav();
+  }
+  function renderTool() {
+    var p = ensureClub(prog());
+    var meta = TOOLS.filter(function (x) { return x[0] === toolId; })[0];
+    if (!meta) { view = "tools"; return renderTools(); }
+    var html = topbar() + '<div class="main">' +
+      '<button class="back-btn" data-action="tools-open">‹ ' + esc(t("backToTools")) +
+      '</button><div class="anthem-head"><div class="ico">' + meta[1] + '</div><h2>' +
+      esc(t(meta[2])) + '</h2><p class="muted">' + esc(t(meta[3])) + '</p></div>';
+    if (toolMsg) html += '<div class="anthem-msg">' + esc(toolMsg) + '</div>';
+    if (toolId === "compass") {
+      var deg = Math.round(((toolState.compass.heading % 360) + 360) % 360);
+      html += '<div class="compass-wrap"><div class="compass-dial" id="compass-dial" ' +
+        'style="transform:rotate(' + (-deg) + 'deg)">' +
+        '<span class="compass-pt pt-n">N</span><span class="compass-pt pt-e">E</span>' +
+        '<span class="compass-pt pt-s">S</span><span class="compass-pt pt-w">W</span>' +
+        '<span class="compass-needle"></span></div>' +
+        '<div class="compass-center">⚜️</div></div>' +
+        '<p class="center tool-big" id="compass-label">' + esc(t("compassHeading")) +
+        ': ' + deg + '° · ' + esc(cardinalName(deg)) + '</p>' +
+        '<button class="btn" data-action="compass-start">' + esc(t("compassStart")) +
+        '</button><label class="field-label">' + esc(t("compassDemo")) + '</label>' +
+        '<input class="range-input" id="compass-demo" type="range" min="0" max="359" value="' +
+        deg + '">';
+    } else if (toolId === "flash") {
+      html += '<div class="row-btns">' +
+        '<button class="btn" data-action="flash-mode" data-id="white">🤍 ' +
+        esc(t("flashWhite")) + '</button>' +
+        '<button class="btn secondary" data-action="flash-mode" data-id="red">🔴 ' +
+        esc(t("flashRed")) + '</button>' +
+        '<button class="btn secondary" data-action="flash-mode" data-id="sos">🆘 ' +
+        esc(t("flashSos")) + '</button>' +
+        '<button class="btn secondary" data-action="flash-torch">' +
+        esc(t("flashTorch")) + '</button>' +
+        (toolState.flash.mode
+          ? '<button class="btn danger" data-action="flash-off">' +
+            esc(t("flashOff")) + '</button>' : '') +
+        '</div><p class="muted">' + esc(t("flashNote")) + '</p>';
+    } else if (toolId === "whistle") {
+      if (!state.sound) html += '<div class="anthem-msg">' + esc(t("whistleMuted")) + '</div>';
+      WHISTLE_SIGNALS.forEach(function (sig) {
+        html += '<div class="card"><div class="mission-top"><span class="ico">' +
+          sig.icon + '</span><b>' + esc(L(sig.name)) + '</b></div>' +
+          '<p class="muted">' + esc(L(sig.desc)) + '</p>' +
+          '<button class="btn small" data-action="whistle-play" data-id="' + sig.id +
+          '">🔊 ' + esc(t("whistlePlay")) + '</button></div>';
+      });
+    } else if (toolId === "steps") {
+      html += '<div class="tool-big center"><span id="steps-count">' +
+        toolState.steps.count + '</span> ' + esc(t("stepsCount")) + '</div>' +
+        '<p class="center muted">' + esc(t("stepsDistance")) + ': <b id="steps-dist">' +
+        Math.round(toolState.steps.count * 0.7) + '</b> ' + esc(t("stepsMeters")) + '</p>' +
+        '<div class="row-btns">' +
+        (toolState.steps.running
+          ? '<button class="btn danger" data-action="steps-stop">' + esc(t("stepsStop")) + '</button>'
+          : '<button class="btn" data-action="steps-start">' + esc(t("stepsStart")) + '</button>') +
+        '<button class="btn secondary" data-action="steps-reset">' + esc(t("stepsReset")) +
+        '</button></div><p class="muted">' + esc(t("stepsNote")) + '</p>';
+    } else if (toolId === "packing") {
+      var items = packItems(p);
+      var doneCount = items.filter(function (it) { return !!p.pack.checked[it.id]; }).length;
+      var pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+      html += '<div class="league-summary"><span>🎒 ' +
+        esc(t("packingProgress").replace("{done}", doneCount)
+          .replace("{total}", items.length).replace("{pct}", pct)) + '</span></div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + pct +
+        '%"></div></div>';
+      if (doneCount === items.length && items.length)
+        html += '<div class="anthem-msg">' + esc(t("packingDone")) + '</div>';
+      html += '<div class="pack-list">';
+      items.forEach(function (it) {
+        var on = !!p.pack.checked[it.id];
+        html += '<div class="pack-row' + (on ? " on" : "") + '">' +
+          '<button class="pack-toggle" data-action="pack-toggle" data-id="' + it.id +
+          '" aria-pressed="' + on + '"><span class="pack-check">' + (on ? "✅" : "⬜") +
+          '</span><span class="ico">' + it.icon + '</span><span>' + esc(L(it.name)) +
+          '</span></button>' +
+          (it.custom ? '<button class="pack-remove" data-action="pack-remove" data-id="' +
+            it.id + '" aria-label="remove">✕</button>' : '') + '</div>';
+      });
+      html += '</div><div class="code-row" style="margin-top:14px">' +
+        '<input class="search-input" id="pack-add" type="text" maxlength="60" placeholder="' +
+        esc(t("packingAddPlaceholder")) + '">' +
+        '<button class="btn small" data-action="pack-add">' + esc(t("packingAdd")) +
+        '</button></div><div style="margin-top:12px">' +
+        '<button class="btn secondary" data-action="pack-reset">' +
+        esc(t("packingReset")) + '</button></div>';
+    } else if (toolId === "timer") {
+      var tm = toolState.timer;
+      html += '<div class="chip-row">' +
+        '<button class="chip' + (tm.mode === "stopwatch" ? " active" : "") +
+        '" data-action="timer-mode" data-id="stopwatch">⏱️ ' + esc(t("timerStopwatch")) +
+        '</button><button class="chip' + (tm.mode === "countdown" ? " active" : "") +
+        '" data-action="timer-mode" data-id="countdown">⏳ ' + esc(t("timerCountdown")) +
+        '</button></div>' +
+        '<div class="tool-big center" id="timer-display">' +
+        fmtClock(timerDisplayMs()) + '</div>';
+      if (tm.done) html += '<div class="anthem-msg">' + esc(t("timerDone")) + '</div>';
+      if (!state.sound)
+        html += '<p class="muted center">' + esc(t("timerMutedNote")) + '</p>';
+      if (tm.mode === "countdown" && !tm.running && tm.remain <= 0) {
+        html += '<label class="field-label">' + esc(t("timerMinutes")) + '</label>' +
+          '<input class="search-input" id="timer-minutes" type="number" min="1" max="180" value="5">' +
+          '<div class="chip-row">' +
+          [1, 5, 10, 15].map(function (m) {
+            return '<button class="chip" data-action="timer-preset" data-id="' + m +
+              '">' + m + ' ' + esc(t("minutes")) + '</button>';
+          }).join("") + '</div>';
+      }
+      html += '<div class="row-btns">' +
+        (tm.running
+          ? '<button class="btn danger" data-action="timer-pause">' + esc(t("timerPause")) + '</button>'
+          : '<button class="btn" data-action="timer-start">' +
+            esc(tm.elapsed > 0 || tm.remain > 0 ? t("timerResume") : t("timerStart")) +
+            '</button>') +
+        '<button class="btn secondary" data-action="timer-reset">' + esc(t("timerReset")) +
+        '</button></div>';
+    }
+    return html + '</div>' + bottomNav();
   }
 
   /* ---------------- «تميم الكشاف» assistant ----------------
@@ -1765,6 +2581,9 @@
         '<button data-action="tamim-anthem">🎵 ' + esc(t("tamimAnthem")) + '</button>' +
         '<button data-action="tamim-map">🗺️ ' + esc(t("tamimMap")) + '</button>' +
         '<button data-action="tamim-enc">📚 ' + esc(t("tamimEnc")) + '</button>' +
+        '<button data-action="tamim-patrol">🏆 ' + esc(t("tamimPatrol")) + '</button>' +
+        '<button data-action="tamim-certs">🎓 ' + esc(t("tamimCerts")) + '</button>' +
+        '<button data-action="tamim-tools">🧭 ' + esc(t("tamimTools")) + '</button>' +
         '<button data-action="tamim-hide">👋 ' + esc(t("tamimHide")) + '</button>' +
         '</div>';
     }
@@ -1870,6 +2689,11 @@
     else if (view === "wilaya") app.innerHTML = renderWilaya();
     else if (view === "encyclopedia") app.innerHTML = renderEncyclopedia();
     else if (view === "enc-entry") app.innerHTML = renderEncEntry();
+    else if (view === "patrol") app.innerHTML = renderPatrol();
+    else if (view === "certs") app.innerHTML = renderCerts();
+    else if (view === "cert") app.innerHTML = renderCert();
+    else if (view === "tools") app.innerHTML = renderTools();
+    else if (view === "tool") app.innerHTML = renderTool();
     if (!keepScroll) window.scrollTo(0, 0);
     tamimOnRender(prevView);
     tamim.lastView = view;
@@ -1883,14 +2707,14 @@
     var p = section() ? prog() : null;
     switch (action) {
       case "lang":
-        stopAnthemAudio();
+        stopAnthemAudio(); stopTools();
         state.lang = lang() === "ar" ? "en" : "ar";
         state.langToggled = true; save(); sound("click"); render(); break;
       case "choose-section":
         state.sectionId = el.getAttribute("data-id"); prog(); save();
         view = "path"; sound("click"); render(); break;
       case "nav":
-        stopAnthemAudio();
+        stopAnthemAudio(); stopTools();
         view = el.getAttribute("data-view"); sound("click"); render(); break;
       case "anthems-open":
         stopAnthemAudio(); anthemMsg = null;
@@ -2079,6 +2903,201 @@
         render(); break;
       }
       case "pack-continue": finishActivity(); break;
+      case "patrol-open":
+        stopAnthemAudio(); stopTools(); patrolMsg = null;
+        view = "patrol"; sound("click"); render(); break;
+      case "patrol-emblem":
+        patrolEmblemSel = el.getAttribute("data-id"); sound("pop"); render(true); break;
+      case "patrol-color":
+        patrolColorSel = el.getAttribute("data-id"); sound("pop"); render(true); break;
+      case "patrol-create": {
+        var nameInput = document.getElementById("patrol-name");
+        var patrolName = nameInput ? nameInput.value.trim().slice(0, 40) : "";
+        if (!patrolName) { patrolMsg = t("patrolNameNeeded"); render(true); break; }
+        ensureClub(p);
+        p.patrol = { name: patrolName, emblem: patrolEmblemSel,
+          color: patrolColorSel, joined: false };
+        patrolMsg = null; save(); sound("complete");
+        tamimReact("badge", "happy"); render(); break;
+      }
+      case "patrol-join": {
+        var codeInput = document.getElementById("patrol-code");
+        var joinNameInput = document.getElementById("patrol-join-name");
+        var decoded = decodePatrolCode(codeInput ? codeInput.value : "");
+        var typedName = joinNameInput ? joinNameInput.value.trim().slice(0, 40) : "";
+        ensureClub(p);
+        if (decoded) {
+          p.patrol = { name: decoded.name, emblem: decoded.emblem,
+            color: decoded.color, joined: true };
+          patrolMsg = null; save(); sound("complete");
+          tamimReact("badge", "happy"); render();
+        } else if (typedName) {
+          var hash = window.LEAGUE.hashSeed("patrol-join|" + typedName);
+          p.patrol = { name: typedName,
+            emblem: PATROL_EMBLEMS[hash % PATROL_EMBLEMS.length],
+            color: PATROL_COLORS[hash % PATROL_COLORS.length], joined: true };
+          patrolMsg = null; save(); sound("complete");
+          tamimReact("badge", "happy"); render();
+        } else { patrolMsg = t("patrolBadCode"); render(true); }
+        break;
+      }
+      case "patrol-copy": {
+        var code = patrolCodeFor(p.patrol);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(function () {
+            patrolMsg = t("patrolCopied"); render(true);
+          }).catch(function () {
+            patrolMsg = t("patrolCopyFail"); render(true);
+          });
+        } else { patrolMsg = t("patrolCopyFail"); render(true); }
+        break;
+      }
+      case "patrol-claim": {
+        ensureClub(p);
+        var missionId = el.getAttribute("data-id");
+        var mission = patrolMissionsForWeek(p.weekKey)
+          .filter(function (m) { return m.id === missionId; })[0];
+        if (!mission) break;
+        if (!p.patrolClaims[p.weekKey]) p.patrolClaims[p.weekKey] = {};
+        if (p.patrolClaims[p.weekKey][missionId]) break;
+        if (missionProgress(p, mission) < mission.target) break;
+        p.patrolClaims[p.weekKey][missionId] = true;
+        addXp(p, mission.xp);
+        p.gems += mission.gems;
+        touchStreak(p);
+        patrolMsg = t("patrolRewardDone")
+          .replace("{xp}", mission.xp).replace("{gems}", mission.gems);
+        save(); sound("complete");
+        tamimReact("badge", "happy"); render(true); break;
+      }
+      case "patrol-leave":
+        showModal('<h3>🏆 ' + esc(t("patrolLeave")) + '</h3><p>' +
+          esc(t("patrolLeaveConfirm")) + '</p>' +
+          '<div class="row-btns"><button class="btn danger" data-action="patrol-leave-confirm">' +
+          esc(t("patrolLeave")) + '</button>' +
+          '<button class="btn secondary" data-action="modal-close">' +
+          esc(t("cancel")) + '</button></div>');
+        break;
+      case "patrol-leave-confirm":
+        ensureClub(p); p.patrol = null; patrolMsg = null;
+        save(); closeModal(); sound("click"); render(); break;
+      case "certs-open":
+        stopAnthemAudio(); stopTools(); certMsg = null;
+        view = "certs"; sound("click"); render(); break;
+      case "scout-name-save": {
+        var scoutInput = document.getElementById("scout-name");
+        ensureClub(p);
+        p.scoutName = scoutInput ? scoutInput.value.trim().slice(0, 40) : "";
+        certMsg = p.scoutName ? null : t("scoutNameNeeded");
+        save(); sound("pop"); render(true); break;
+      }
+      case "cert-open":
+        ensureClub(p);
+        if (!p.scoutName.trim()) { certMsg = t("scoutNameNeeded"); render(true); break; }
+        certId = el.getAttribute("data-id"); certMsg = null;
+        view = "cert"; sound("click"); render(); break;
+      case "cert-download": downloadCertificate(); break;
+      case "cert-share": shareCertificate(); break;
+      case "tools-open":
+        stopAnthemAudio(); stopTools(); toolMsg = null; toolId = null;
+        view = "tools"; sound("click"); render(); break;
+      case "tool-open":
+        stopTools(); toolMsg = null;
+        toolId = el.getAttribute("data-id");
+        view = "tool"; sound("click"); render(); break;
+      case "compass-start": startCompass(); break;
+      case "flash-mode": toolMsg = null; setFlashMode(el.getAttribute("data-id")); break;
+      case "flash-torch": toolMsg = null; startTorch(); break;
+      case "flash-off": stopTools(); render(true); break;
+      case "whistle-play": {
+        var sig = WHISTLE_SIGNALS.filter(function (x) {
+          return x.id === el.getAttribute("data-id");
+        })[0];
+        if (sig) playWhistle(sig);
+        break;
+      }
+      case "steps-start": startSteps(); break;
+      case "steps-stop": {
+        var stp = toolState.steps;
+        if (stp.handler && window.removeEventListener)
+          window.removeEventListener("devicemotion", stp.handler);
+        stp.handler = null; stp.running = false;
+        sound("click"); render(true); break;
+      }
+      case "steps-reset":
+        toolState.steps.count = 0; sound("pop"); render(true); break;
+      case "pack-toggle": {
+        ensureClub(p);
+        var packId = el.getAttribute("data-id");
+        if (p.pack.checked[packId]) delete p.pack.checked[packId];
+        else p.pack.checked[packId] = true;
+        save(); sound("pop"); render(true); break;
+      }
+      case "pack-add": {
+        var packInput = document.getElementById("pack-add");
+        var packText = packInput ? packInput.value.trim().slice(0, 60) : "";
+        if (!packText) break;
+        ensureClub(p);
+        p.pack.custom.push(packText);
+        save(); sound("pop"); render(true); break;
+      }
+      case "pack-remove": {
+        ensureClub(p);
+        var rmIdx = Number(String(el.getAttribute("data-id")).replace("custom-", ""));
+        if (rmIdx >= 0 && rmIdx < p.pack.custom.length) {
+          p.pack.custom.splice(rmIdx, 1);
+          var newChecked = {};
+          Object.keys(p.pack.checked).forEach(function (k) {
+            if (k.indexOf("custom-") !== 0) newChecked[k] = true;
+            else {
+              var ci = Number(k.replace("custom-", ""));
+              if (ci < rmIdx) newChecked[k] = true;
+              else if (ci > rmIdx) newChecked["custom-" + (ci - 1)] = true;
+            }
+          });
+          p.pack.checked = newChecked;
+          save();
+        }
+        sound("pop"); render(true); break;
+      }
+      case "pack-reset":
+        ensureClub(p); p.pack.checked = {};
+        save(); sound("click"); render(true); break;
+      case "timer-mode": {
+        var tmd = toolState.timer;
+        if (tmd.interval) { clearInterval(tmd.interval); tmd.interval = null; }
+        tmd.running = false; tmd.done = false;
+        tmd.mode = el.getAttribute("data-id");
+        sound("click"); render(true); break;
+      }
+      case "timer-preset": {
+        var presetInput = document.getElementById("timer-minutes");
+        if (presetInput) presetInput.value = el.getAttribute("data-id");
+        sound("pop"); break;
+      }
+      case "timer-start": startTimerTool(); break;
+      case "timer-pause": pauseTimerTool(); break;
+      case "timer-reset": {
+        var trs = toolState.timer;
+        if (trs.interval) { clearInterval(trs.interval); trs.interval = null; }
+        trs.running = false; trs.elapsed = 0; trs.remain = 0; trs.done = false;
+        sound("click"); render(true); break;
+      }
+      case "tamim-patrol":
+        tamim.menu = false;
+        if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
+        stopAnthemAudio(); stopTools(); patrolMsg = null;
+        view = "patrol"; sound("click"); render(); break;
+      case "tamim-certs":
+        tamim.menu = false;
+        if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
+        stopAnthemAudio(); stopTools(); certMsg = null;
+        view = "certs"; sound("click"); render(); break;
+      case "tamim-tools":
+        tamim.menu = false;
+        if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
+        stopAnthemAudio(); stopTools(); toolMsg = null; toolId = null;
+        view = "tools"; sound("click"); render(); break;
       case "tamim-tap":
         tamim.menu = !tamim.menu;
         if (tamim.menu && !tamim.bubble) tamimSay({ kind: "phrase", cat: "greeting" }, "wave", 6000);
@@ -2136,6 +3155,12 @@
   document.addEventListener("input", function (ev) {
     var el = ev.target;
     if (!el || !el.getAttribute) return;
+    if (el.id === "compass-demo") {
+      toolState.compass.heading = Number(el.value) || 0;
+      toolState.compass.live = false;
+      updateCompassDom();
+      return;
+    }
     var which = el.getAttribute("data-search");
     if (which !== "map" && which !== "enc") return;
     if (which === "map") mapQuery = el.value; else encQuery = el.value;

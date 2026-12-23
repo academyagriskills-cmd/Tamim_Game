@@ -13,7 +13,7 @@ vm.createContext(sandbox);
    "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js",
    "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
    "anthems-data.js", "tamim-data.js", "wilayas-data.js",
-   "encyclopedia-data.js", "i18n.js"]
+   "encyclopedia-data.js", "club-data.js", "i18n.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -444,6 +444,148 @@ const i18nAll = sandbox.window.I18N || {};
 console.log(`encyclopedia: ${encyclopedia.length} entries (` +
   EXPECTED_ENC_CATS.map((id) => `${id} ${encCounts[id] || 0}`).join(", ") +
   `), bilingual titles/bodies`);
+
+
+/* ---- patrol competition, certificates/card data, camp tools ---- */
+const patrolRivals = sandbox.window.PATROL_RIVALS || [];
+const patrolEmblems = sandbox.window.PATROL_EMBLEMS || [];
+const patrolColors = sandbox.window.PATROL_COLORS || [];
+const patrolMissions = sandbox.window.PATROL_MISSIONS || [];
+const scoutRanks = sandbox.window.SCOUT_RANKS || [];
+const packingItems = sandbox.window.PACKING_ITEMS || [];
+const whistleSignals = sandbox.window.WHISTLE_SIGNALS || [];
+if (patrolRivals.length !== 7)
+  fail(`expected 7 rival patrols, got ${patrolRivals.length}`);
+if (new Set(patrolRivals.map((r) => r.id)).size !== patrolRivals.length)
+  fail("rival patrol ids must be unique");
+patrolRivals.forEach((r) => {
+  if (!r.emblem || !/^#[0-9a-f]{6}$/i.test(r.color || ""))
+    fail(`rival patrol ${r.id}: missing emblem/colour`);
+  if (!r.name || !String(r.name.ar || "").trim() || !String(r.name.en || "").trim())
+    fail(`rival patrol ${r.id}: missing bilingual name`);
+});
+if (patrolEmblems.length < 8) fail("patrol emblem choices need at least 8");
+if (patrolColors.length < 6) fail("patrol colour choices need at least 6");
+patrolColors.forEach((c) => {
+  if (!/^#[0-9a-f]{6}$/i.test(c)) fail(`patrol colour ${c} is not a hex colour`);
+});
+if (patrolMissions.length < 6)
+  fail(`patrol mission pool needs at least 6, got ${patrolMissions.length}`);
+if (new Set(patrolMissions.map((m) => m.id)).size !== patrolMissions.length)
+  fail("patrol mission ids must be unique");
+patrolMissions.forEach((m) => {
+  if (!["lessons", "stamps", "enc", "activities", "daily", "xp"].includes(m.stat))
+    fail(`patrol mission ${m.id}: invalid stat ${m.stat}`);
+  if (!(m.target > 0) || !(m.gems > 0) || !(m.xp > 0))
+    fail(`patrol mission ${m.id}: target/rewards must be positive`);
+  if (!m.icon || !m.name || !String(m.name.ar || "").trim() ||
+      !String(m.name.en || "").trim())
+    fail(`patrol mission ${m.id}: missing icon/bilingual name`);
+});
+/* Mirror app.js patrolMissionsForWeek(): the seeded rotation must pick
+   3 distinct missions, deterministically, for any week key. */
+const LG2 = sandbox.window.LEAGUE;
+["2026-12-21", "2027-01-04", "2027-06-14"].forEach((wk) => {
+  const pool = patrolMissions.slice();
+  const rand = LG2.seededRandom(LG2.hashSeed("patrol-missions|" + wk));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  const picked = pool.slice(0, 3);
+  if (picked.length !== 3 || new Set(picked.map((m) => m.id)).size !== 3)
+    fail(`patrol missions for ${wk} must rotate in 3 distinct missions`);
+});
+/* Mirror rivalPatrolScore(): seeded, grows through the week, bounded. */
+patrolRivals.forEach((r) => {
+  const wk = "2026-12-21";
+  const score = (day) => {
+    const t = 500 + Math.floor(Math.pow(
+      LG2.seededRandom(LG2.hashSeed("patrol|" + wk + "|" + r.id))(), 1.1) * 1001);
+    const pace = 0.8 + LG2.seededRandom(
+      LG2.hashSeed("patrol-pace|" + wk + "|" + r.id))() * 0.45;
+    const frac = day === 6 ? 1 : Math.min(1, ((day + 1) / 7) * pace);
+    return Math.round(t * frac);
+  };
+  if (score(0) > score(3) || score(3) > score(6))
+    fail(`rival patrol ${r.id}: score must grow through the week`);
+  if (score(6) < 500 || score(6) > 1500)
+    fail(`rival patrol ${r.id}: Sunday score out of range ${score(6)}`);
+  if (score(6) !== score(6)) fail(`rival patrol ${r.id}: score not deterministic`);
+});
+if (scoutRanks.length < 5) fail("scout card needs at least 5 rank titles");
+scoutRanks.forEach((r, i) => {
+  if (typeof r.min !== "number" || (i > 0 && r.min <= scoutRanks[i - 1].min))
+    fail(`scout rank ${i}: thresholds must strictly increase`);
+  if (!r.name || !String(r.name.ar || "").trim() || !String(r.name.en || "").trim())
+    fail(`scout rank ${i}: missing bilingual name`);
+});
+if (scoutRanks[0] && scoutRanks[0].min !== 0)
+  fail("first scout rank must start at 0 XP");
+if (packingItems.length < 18)
+  fail(`packing checklist needs at least 18 items, got ${packingItems.length}`);
+if (new Set(packingItems.map((x) => x.id)).size !== packingItems.length)
+  fail("packing item ids must be unique");
+packingItems.forEach((x) => {
+  if (!x.icon || !x.name || !String(x.name.ar || "").trim() ||
+      !String(x.name.en || "").trim())
+    fail(`packing item ${x.id}: missing icon/bilingual name`);
+});
+if (whistleSignals.length !== 4)
+  fail(`expected 4 whistle signals, got ${whistleSignals.length}`);
+["attention", "gather", "danger", "dismiss"].forEach((id) => {
+  if (!whistleSignals.find((x) => x.id === id)) fail(`missing whistle signal ${id}`);
+});
+whistleSignals.forEach((sig) => {
+  if (!Array.isArray(sig.pattern) || !sig.pattern.length ||
+      sig.pattern.length % 2 === 0)
+    fail(`whistle ${sig.id}: pattern must be beep/gap pairs ending in a beep`);
+  else if (sig.pattern.some((d) => !(d > 0) || d > 2))
+    fail(`whistle ${sig.id}: pattern durations must be 0-2 seconds`);
+  if (!sig.icon || !sig.name || !String(sig.name.ar || "").trim() ||
+      !String(sig.name.en || "").trim() ||
+      !sig.desc || !String(sig.desc.ar || "").trim() ||
+      !String(sig.desc.en || "").trim())
+    fail(`whistle ${sig.id}: missing icon/bilingual name/description`);
+});
+/* Patrol/certs/tools UI strings must exist in both languages. */
+["patrolTitle", "patrolBannerSub", "patrolSub", "patrolCreateTitle",
+ "patrolNameLabel", "patrolNamePlaceholder", "patrolEmblemLabel",
+ "patrolColorLabel", "patrolCreateBtn", "patrolJoinTitle", "patrolJoinSub",
+ "patrolCodePlaceholder", "patrolJoinNamePlaceholder", "patrolJoinBtn",
+ "patrolCodeLabel", "patrolCopyCode", "patrolCopied", "patrolCopyFail",
+ "patrolBadCode", "patrolNameNeeded", "patrolLeave", "patrolLeaveConfirm",
+ "patrolYourScore", "patrolScoreHow", "patrolMissionsTitle",
+ "patrolMissionsSub", "patrolClaim", "patrolClaimed", "patrolMissionReward",
+ "patrolRewardDone", "patrolRank", "patrolYou",
+ "certsTitle", "certsBannerSub", "certsSub", "scoutNameLabel",
+ "scoutNamePlaceholder", "scoutNameSave", "scoutNameNeeded", "scoutCardTitle",
+ "scoutCardRank", "scoutCardSection", "scoutCardBadges", "scoutCardStamps",
+ "scoutCardJoined", "scoutCardCodeNote", "certsListTitle", "certLocked",
+ "certUnlocked", "certRequirement", "certView", "certDownload", "certShare",
+ "certShareFail", "certAwardedTo", "certFor", "certDate", "certGameName",
+ "certBack",
+ "toolsTitle", "toolsBannerSub", "toolsSub", "toolCompass", "toolCompassSub",
+ "toolFlash", "toolFlashSub", "toolWhistle", "toolWhistleSub", "toolSteps",
+ "toolStepsSub", "toolPacking", "toolPackingSub", "toolTimer", "toolTimerSub",
+ "backToTools", "compassStart", "compassLive", "compassNoSensor",
+ "compassDemo", "compassHeading", "compassNorth", "compassNE", "compassEast",
+ "compassSE", "compassSouth", "compassSW", "compassWest", "compassNW",
+ "flashWhite", "flashRed", "flashSos", "flashTorch", "flashTorchFail",
+ "flashOff", "flashNote", "whistlePlay", "whistleMuted", "stepsStart",
+ "stepsStop", "stepsReset", "stepsCount", "stepsDistance", "stepsMeters",
+ "stepsNoSensor", "stepsNote", "packingProgress", "packingAddPlaceholder",
+ "packingAdd", "packingReset", "packingDone", "timerStopwatch",
+ "timerCountdown", "timerStart", "timerPause", "timerResume", "timerReset",
+ "timerMinutes", "timerDone", "timerMutedNote",
+ "tamimPatrol", "tamimCerts", "tamimTools"].forEach((key) => {
+  if (!i18nAll.ar || !i18nAll.ar[key]) fail(`i18n ar: missing ${key}`);
+  if (!i18nAll.en || !i18nAll.en[key]) fail(`i18n en: missing ${key}`);
+});
+console.log(`patrol: ${patrolRivals.length} rival patrols, ` +
+  `${patrolMissions.length} weekly missions in rotation; ` +
+  `ranks ${scoutRanks.length}, packing ${packingItems.length} items, ` +
+  `whistle signals ${whistleSignals.length}`);
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

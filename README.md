@@ -97,6 +97,58 @@ age sections, in Arabic and English.
   Skills, and Nature & Environment — with search, filtering and ⭐
   favourites. Reading each entry for the first time earns +2 XP, and
   your reads and favourites are saved per section.
+- **🏆 منافسة الطلائع والأفواج** (في تبويب النشاطات): أنشئ طليعتك باسم
+  وشعار ولون، وشارك رمزها مع أصدقائك لينضموا إليها على أجهزتهم، أو
+  انضم إلى طليعة صديق برمزها. نقاط طليعتك الأسبوعية = نقاطك × 4 +
+  50 عن كل مهمة أسبوعية، وتنافس 7 طلائع في دوري أسبوعي بمناطق صعود
+  وهبوط، مع 3 مهام أسبوعية متبدلة (دروس، أختام ولايات، مقالات موسوعة،
+  نشاطات، تحدٍّ يومي، نقاط XP) تُتتبّع من لعبك الحقيقي وتُطالب
+  بمكافأتها مرة واحدة كل أسبوع. بصراحة: المنافسة محلية على جهازك
+  والطلائع المنافسة محاكاة داخل اللعبة، لأنه لا يوجد خادم أو حسابات،
+  والرمز يحمل اسم الطليعة وشعارها ولونها فقط.
+  **🏆 Patrol & Troop Competition** (in the Activities tab): create your
+  patrol with a name, emblem and colour, share its code so friends can
+  join it on their devices, or join a friend's patrol by code. Your
+  patrol's weekly score = your XP × 4 + 50 per weekly mission, racing
+  7 patrols in a weekly league with promotion/demotion zones, with 3
+  rotating weekly missions (lessons, wilaya stamps, encyclopedia
+  entries, activities, daily challenge, XP) tracked from your real
+  play and claimed once a week. Honestly: the competition is local to
+  your device and rival patrols are simulated in-game, because there
+  is no server or accounts; the code only carries the patrol's name,
+  emblem and colour.
+- **🎓 شهادات وبطاقة كشاف** (في تبويب النشاطات): اكتب اسمك لتظهر
+  بطاقتك الكشفية (رتبتك حسب نقاطك، مرحلتك، شاراتك من 45، أختام
+  الولايات من 58، سلسلتك وتاريخ انضمامك، ورمز مزخرف للزينة فقط
+  وليس QR قابلاً للمسح) و8 شهادات تُفتح بإنجازات حقيقية (إكمال
+  المسار، 10 شارات ذهبية، جامع الولايات الـ58، سلسلة 30 يوماً،
+  قراءة 25 مقالاً، 1000 نقطة XP، 25 شارة، 14 تحدياً يومياً). الشهادة
+  المفتوحة تُعرض باسمك وتاريخها وتُحمَّل صورة PNG أو تُشارك.
+  **🎓 Certificates & Scout Card** (in the Activities tab): type your
+  name for a scout card (rank by XP, section, badges of 45, wilaya
+  stamps of 58, streak, join date, and a decorative-only patterned
+  code, not a scannable QR) and 8 certificates unlocked by real
+  achievements (path completion, 10 gold badges, all 58 wilayas,
+  30-day streak, 25 encyclopedia entries, 1000 XP, 25 badges, 14
+  daily challenges). Unlocked certificates show your name and date
+  and download as a PNG or share.
+- **🧭 أدوات مخيم حقيقية** (في تبويب النشاطات): بوصلة حقيقية بحساس
+  الهاتف (مع وضع تجريبي إن غاب الحساس)، مصباح شاشة أبيض/أحمر ليلي/
+  SOS وامض مع محاولة مصباح الكاميرا بإذنك، إشارات صفارة مسموعة
+  (انتباه، تجمّع، خطر، انصراف) مع شرحها، عدّاد خطوات بحساس الحركة
+  مع مسافة تقريبية، قائمة تجهيز حقيبة من 18 غرضاً مع أغراضك الخاصة
+  ونسبة الجاهزية (تُحفظ)، وساعة إيقاف وعدّ تنازلي بتنبيه صوتي.
+  الأذونات لا تُطلب إلا عند ضغطك الزر، وكل أداة لها بديل واضح إن لم
+  يتوفر الحساس على جهازك.
+  **🧭 Real Camp Tools** (in the Activities tab): a real compass from
+  your phone's sensor (demo slider if there is no sensor), a white /
+  red-night / flashing-SOS screen flashlight plus an optional camera
+  torch with your permission, audible whistle signals (attention,
+  gather, danger, dismiss) with explanations, a motion-sensor step
+  counter with approximate distance, an 18-item packing checklist
+  with your own items and a readiness percentage (saved), and a
+  stopwatch + countdown with a sound alert. Permissions are only
+  requested when you tap, and every tool has a clear fallback.
 - بطاقة **«لماذا؟»** من سطر واحد بعد كل خطأ، و**«مراجعة الأخطاء»** هي أسرع
   طريقة لاستعادة القلوب: كل إجابة صحيحة في المراجعة تعيد قلباً فوراً ومجاناً.
   A one-line **"Why?"** card after every mistake, and **Mistakes Review** is
@@ -170,6 +222,7 @@ js/anthems-data.js      الأناشيد الستة: كلمات وألحان / t
 js/tamim-data.js        عبارات ونصائح «تميم الكشاف» / Tamim the Scout phrases + tips
 js/wilayas-data.js      الولايات الـ58: أسماء ومعالم وحقائق / the 58 wilayas: names, landmarks, facts
 js/encyclopedia-data.js مقالات الموسوعة الكشفية / scout encyclopedia entries
+js/club-data.js         الطلائع والمهام والرتب وقائمة التجهيز والصفارة / patrols, missions, ranks, packing, whistle
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
 ```
