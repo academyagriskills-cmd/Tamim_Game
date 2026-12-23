@@ -405,6 +405,15 @@ h1,h2,h3{margin:.2em 0}
 .tamim-root.mood-happy .t-arm-l{transform:rotateZ(148deg) translateZ(5px)}
 .tamim-root.mood-happy .t-arm-r{transform:rotateZ(-148deg) translateZ(13px)}
 .tamim-root.mood-happy .t-mouth{height:11px;background:#7c2d12;border-radius:0 0 16px 16px}
+/* talking: mouth opens and closes while Tamim speaks */
+.tamim-root.talking .t-mouth{width:11px;height:10px;bottom:3px;border-bottom:none;
+  background:#7c2d12;border-radius:50%;transform-origin:50% 20%;
+  animation:tamim-talk .26s ease-in-out infinite alternate}
+@keyframes tamim-talk{from{transform:translateX(-50%) scaleY(.25)}
+  to{transform:translateX(-50%) scaleY(1.15)}}
+.tamim-root.talking .t-head{animation:tamim-talk-head .52s ease-in-out infinite alternate}
+@keyframes tamim-talk-head{from{transform:translateZ(11px) rotateZ(-1.6deg)}
+  to{transform:translateZ(11px) rotateZ(1.6deg)}}
 .tamim-root.mood-happy .t-sparkles{opacity:1;animation:tamim-spark .62s ease-in-out infinite alternate}
 @keyframes tamim-spark{from{transform:translateZ(28px) scale(.8) rotate(-8deg)}
   to{transform:translateZ(28px) scale(1.2) rotate(10deg)}}
@@ -450,13 +459,18 @@ h1,h2,h3{margin:.2em 0}
   to{opacity:1;transform:translateY(0) scale(1)}}
 .tamim-bubble-name{font-weight:900;color:var(--green-dark);font-size:14px;margin-bottom:3px}
 .tamim-bubble-text{font-size:15px;font-weight:650;line-height:1.6}
-.tamim-root.menu-open .tamim-bubble{bottom:calc(100% + 204px)}
-.tamim-menu{display:flex;flex-direction:column;gap:7px;width:196px;
-  background:#fff;border:2.5px solid var(--border);border-radius:17px;padding:9px;
+.tamim-speaking{color:var(--blue);font-size:12.5px;font-weight:900}
+.tamim-stop-btn{pointer-events:auto;margin-top:8px;border:2px solid #fecaca;
+  background:#fee2e2;color:#b91c1c;border-radius:999px;padding:8px 14px;
+  min-height:40px;font-size:14px;font-weight:900}
+.tamim-root.menu-open .tamim-bubble{bottom:calc(100% + 326px);max-height:30vh}
+.tamim-menu{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:252px;
+  max-width:80vw;background:#fff;border:2.5px solid var(--border);
+  border-radius:17px;padding:9px;
   box-shadow:0 9px 22px rgba(0,0,0,.19);animation:tamim-pop .28s ease}
 .tamim-menu button{pointer-events:auto;border:2px solid var(--border);background:var(--bg);
-  border-radius:12px;padding:10px 12px;min-height:44px;text-align:start;
-  font-size:15px;font-weight:800;color:var(--ink)}
+  border-radius:12px;padding:9px 10px;min-height:44px;text-align:start;
+  font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.35}
 .tamim-menu button:active{background:var(--green-light);border-color:var(--green)}
 @media (max-width:380px){
   .tamim-root{width:70px;height:102px}
@@ -468,7 +482,8 @@ h1,h2,h3{margin:.2em 0}
   .tamim-root{transition:none}
   .tamim-char,.tamim-shadow,.t-eye,.tamim-bubble,.tamim-menu,
   .tamim-root .t-arm-r,.tamim-root .t-leg-l,.tamim-root .t-leg-r,
-  .tamim-root .t-arm-l,.t-sparkles,.t-think{animation:none!important}
+  .tamim-root .t-arm-l,.t-sparkles,.t-think,
+  .tamim-root.talking .t-mouth,.tamim-root.talking .t-head{animation:none!important}
 }
 
 /* ---------- scout map of Algeria + encyclopedia ---------- */
@@ -627,4 +642,35 @@ h1,h2,h3{margin:.2em 0}
   .tool-big{font-size:34px}
   .certificate{padding:28px 14px 22px}
   .cert-name{font-size:26px}
+}
+
+/* ---------- Tamim's voice: read buttons + settings ---------- */
+.voice-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 14px}
+.voice-btn{background:#fff;border:2px solid var(--border);border-bottom-width:4px;
+  border-radius:999px;padding:9px 15px;min-height:44px;font-size:14.5px;
+  font-weight:800;color:var(--green-dark)}
+.voice-btn:active{transform:translateY(2px)}
+.voice-btn.active{background:var(--green);border-color:var(--green-dark);color:#fff}
+.voice-stop-btn{color:#b91c1c;min-width:48px;text-align:center}
+.voice-msg{background:var(--yellow-card);border:2px solid var(--yellow-border);
+  border-radius:14px;padding:10px 13px;margin:0 0 14px;font-size:14.5px;
+  font-weight:700;line-height:1.6}
+.why-read-btn{display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;
+  margin-top:6px;background:#fff;border:2px solid var(--yellow-border);
+  border-radius:999px;padding:7px 13px;min-height:40px;font-size:13.5px;
+  font-weight:900;color:#a16207;vertical-align:middle}
+.voice-row{display:flex;gap:10px;margin:12px 0}
+.voice-row .btn{flex:1}
+.voice-row .voice-stop-btn{flex:0 0 58px}
+.voice-settings h3{color:var(--green-dark)}
+.voice-setting-row{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:9px 0;border-top:2px solid var(--border);font-weight:800;
+  font-size:15.5px}
+.voice-rate-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.voice-rate-row .voice-btn{padding:8px 11px;font-size:13.5px}
+.voice-device-note{font-size:13.5px;line-height:1.65;margin:10px 0 2px}
+@media (max-width:380px){
+  .tamim-menu{width:238px}
+  .voice-btn{padding:8px 12px;font-size:13.5px}
+  .voice-setting-row{font-size:14.5px}
 }

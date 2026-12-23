@@ -72,6 +72,29 @@ age sections, in Arabic and English.
   tip (14 bilingual tips) or to jump to the daily challenge or anthems;
   you can hide/show him anytime (your choice is saved), and he respects
   the sound setting and reduced-motion preference.
+- **🎙️ تميم يتكلم بصوته ويقرأ الأسئلة**: تميم ينطق تحياته ونصائحه
+  وتشجيعه بصوت جهازك (فمه يتحرك وهو يتكلم، واضغط عليه أو على زر ⏹
+  لإسكاته). في كل درس وتحدٍّ يومي واختبار ولاية ونشاط زر **«🔊 اقرأ
+  السؤال»** يقرأ السؤال ثم الخيارات مرقّمة، وزر قراءة على بطاقة
+  «لماذا؟» وعلى مقالات الموسوعة. من قائمة تميم أو تبويب «حسابي»:
+  شغّل صوته أو أوقفه، فعّل **القراءة التلقائية** للأسئلة (موقوفة
+  افتراضياً)، اختر سرعة الكلام (بطيء/عادي/سريع)، وجرّب صوته بزر
+  «جرّب صوت تميم» — وتُحفظ إعداداتك. كتم صوت اللعبة يُسكت تميم أيضاً.
+  بصراحة: الصوت من أصوات جهازك نفسه، فقد يختلف من هاتف لآخر، وقد لا
+  يوجد صوت عربي في بعض الأجهزة فتظهر رسالة توضح ذلك.
+  **🎙️ Tamim speaks aloud and reads questions**: Tamim says his
+  greetings, tips and encouragement in your device's voice (his mouth
+  moves while he talks; tap him or the ⏹ button to stop him). Every
+  lesson, daily challenge, wilaya quiz and activity has a **"🔊 Read
+  the question"** button that reads the question then the numbered
+  options, plus read buttons on "Why?" cards and encyclopedia entries.
+  From Tamim's menu or the Profile tab: turn his voice on/off, enable
+  **auto-read** for questions (off by default), pick the speech speed
+  (slow/normal/fast), and try his voice with the test button — your
+  settings are saved. Muting game sound silences Tamim too. Honestly:
+  the voice is your device's own, so it may sound different from phone
+  to phone, and some devices have no Arabic voice, in which case a
+  message explains that.
 - **🗺️ خريطة الجزائر الكشفية** (في تبويب النشاطات): الولايات الـ58 كلها
   بأرقامها الرسمية، مجمعة في أربع جهات (الوسط، الشرق، الغرب، الجنوب)،
   مع بحث وتصفية. لكل ولاية بطاقة بمعلمها المشهور وحقيقة قصيرة، وتحدٍّ

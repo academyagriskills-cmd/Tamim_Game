@@ -46,7 +46,8 @@
       }
     } catch (e) { /* fresh start */ }
     return { lang: "ar", sectionId: null, sound: true, langToggled: false, sections: {},
-      tamim: { hidden: false, tipIndex: 0 } };
+      tamim: { hidden: false, tipIndex: 0, voiceOn: true, autoRead: false,
+        rate: "normal" } };
   }
   var state = loadState();
   function save() {
@@ -233,7 +234,10 @@
       '<circle cx="60" cy="40" r="5" fill="#dc2626"/></svg>';
   }
   function whyCard(whyText) {
-    return '<div class="why-card">💡 <b>' + esc(t("why")) + '</b> ' + esc(whyText) + '</div>';
+    return '<div class="why-card">💡 <b>' + esc(t("why")) + '</b> ' + esc(whyText) +
+      '<button class="why-read-btn" data-action="read-why" data-text="' +
+      esc(encodeURIComponent(whyText || "")) + '">🔊 ' + esc(t("readWhy")) +
+      '</button></div>';
   }
 
   /* ---------------- view state ---------------- */
@@ -268,6 +272,13 @@
     dailyReminded: false, streakCheered: false, lessonBubbles: 0,
     phraseIdx: {}, bubbleTimer: null, moodTimer: null, pending: null,
     suppressLessonBubble: false, started: false };
+  /* Tamim's voice (device speechSynthesis). Settings persist in
+     state.tamim (voiceOn default on, autoRead default off, rate);
+     speaking/gesture/pending are per-session only. Speech only starts
+     after a user gesture, as browsers require. */
+  var voice = { speaking: false, seq: 0, gesture: false, pending: null,
+    autoKey: null, voices: [] };
+  var voiceMsg = null; // status note shown near read buttons / settings
 
   function setDir() {
     document.documentElement.lang = lang();
@@ -508,6 +519,7 @@
       (lesson.kind === "review" ? ' — ' + esc(t("reviewSub")) : '') + '</p>';
     html += '<div style="display:flex;gap:10px;align-items:flex-start">' + mascot(64) +
       '<div class="question" style="flex:1">' + esc(L(q.q)) + '</div></div>';
+    html += voiceToolbar("lesson");
     html += '<div class="options">';
     q.options[lang()].forEach(function (opt, i) {
       var cls = "option";
@@ -537,6 +549,7 @@
   }
 
   function checkAnswer() {
+    stopSpeech();
     var s = section(), p = prog();
     var item = lesson.queue[lesson.idx];
     var q = questionAt(s, item.u, item.q);
@@ -568,6 +581,7 @@
     save(); render();
   }
   function continueLesson() {
+    stopSpeech();
     lesson.idx++; lesson.selected = -1; lesson.checked = false;
     if (lesson.idx >= lesson.queue.length) finishLesson(false);
     else render();
@@ -736,7 +750,7 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div><div class="row-btns">' +
+      '</div>' + voiceSettingsHtml() + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
       '<button class="btn secondary" data-action="change-section">🔄 ' + esc(t("changeSection")) + '</button>' +
       '<button class="btn secondary" data-action="sound-toggle">' + esc(state.sound ? t("soundOn") : t("soundOff")) + '</button>' +
@@ -811,6 +825,7 @@
   function startActivity(id) {
     var a = activityById(id);
     activity = { id: id, errors: 0, idx: 0, selected: -1, checked: false, lastWhy: null,
+      currentQ: null,
       phase: (a.learn || id === "morse" || id === "semaphore") ? "learn" : "play",
       doneSteps: [], stepOrder: [], packSelected: {}, rounds: [] };
     if (a.steps) activity.stepOrder = shuffle(a.steps.map(function (_, i) { return i; }));
@@ -1036,8 +1051,10 @@
       '<div class="main">' + (sub ? '<p class="muted">' + esc(sub) + '</p>' : '');
   }
   function quizBlock(q, actionPrefix) {
+    if (activity) activity.currentQ = q;
     var html = '<div style="display:flex;gap:10px;align-items:flex-start">' + mascot(64) +
-      '<div class="question" style="flex:1">' + esc(L(q.q)) + '</div></div><div class="options">';
+      '<div class="question" style="flex:1">' + esc(L(q.q)) + '</div></div>' +
+      voiceToolbar("activity") + '<div class="options">';
     q.options[lang()].forEach(function (opt, i) {
       var cls = "option";
       if (activity.checked && i === q.correct) cls += " correct";
@@ -1156,7 +1173,11 @@
       var target = a.directions.filter(function (d) { return d.id === round.dir; })[0];
       html = activityHeader(a, "");
       if (round.type === "tap") {
-        html += '<div class="question center">' + esc(t("tapDirection")) + ': <span style="color:var(--green-dark)">' + esc(L(target.name)) + '</span></div>';
+        activity.currentQ = { q: { ar: window.I18N.ar.tapDirection + ": " + target.name.ar,
+            en: window.I18N.en.tapDirection + ": " + target.name.en },
+          options: { ar: [], en: [] }, correct: 0, why: target.why };
+        html += '<div class="question center">' + esc(t("tapDirection")) + ': <span style="color:var(--green-dark)">' + esc(L(target.name)) + '</span></div>' +
+          voiceToolbar("activity");
         html += '<div class="compass-wrap">' + compassSvg(null, true) + '</div>';
         if (activity.lastWhy) {
           html += whyCard(activity.lastWhy);
@@ -1177,6 +1198,11 @@
       html += '</div>';
     } else if (activity.id === "packing") {
       html = activityHeader(a, t("packSub"));
+      activity.currentQ = { q: { ar: window.I18N.ar.packSub, en: window.I18N.en.packSub },
+        options: { ar: a.items.map(function (it) { return it.name.ar; }),
+                   en: a.items.map(function (it) { return it.name.en; }) },
+        correct: 0, why: { ar: "", en: "" } };
+      html += voiceToolbar("activity");
       html += '<div class="pack-grid">';
       a.items.forEach(function (item, i) {
         var cls = "pack-item";
@@ -1268,13 +1294,18 @@
     anthemSession = null;
     (sess.timers || []).forEach(function (id) { clearTimeout(id); });
     (sess.oscs || []).forEach(function (o) { try { o.stop(); } catch (e) { /* already stopped */ } });
-    if (sess.mode === "tts" && window.speechSynthesis) {
-      try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    if (sess.mode === "tts") {
+      voice.speaking = false;
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+      }
+      renderTamim();
     }
   }
   function finishAnthem(song) {
     var p = prog();
     anthemSession = null;
+    voice.speaking = false;
     if (!p.anthems[song.id]) {
       p.anthems[song.id] = true;
       addXp(p, 5);
@@ -1329,6 +1360,8 @@
   }
   function readAnthemAloud(song) {
     stopAnthemAudio();
+    stopSpeech(true); // keep the (just stopped) anthem session state
+    voice.gesture = true;
     anthemMsg = null;
     if (!state.sound) { anthemMsg = t("soundMutedNote"); render(true); return; }
     var synth = window.speechSynthesis;
@@ -1336,31 +1369,36 @@
       anthemMsg = t("ttsUnavailable"); render(true); return;
     }
     var wantLang = lang() === "ar" ? "ar-DZ" : "en-US";
-    var prefix = wantLang.slice(0, 2);
-    var voice = null;
-    try {
-      var voices = synth.getVoices ? synth.getVoices() : [];
-      for (var i = 0; i < voices.length; i++) {
-        if (voices[i].lang && voices[i].lang.toLowerCase().indexOf(prefix) === 0) { voice = voices[i]; break; }
-      }
-      if (voices.length && !voice) { anthemMsg = t("ttsUnavailable"); render(true); return; }
-    } catch (e) { /* try speaking anyway */ }
+    refreshVoices();
+    var picked = pickVoice(wantLang);
+    if (voice.voices.length && !picked) {
+      anthemMsg = t("ttsUnavailable"); render(true); return;
+    }
     var lines = song.lines[lang()];
     var sess = { id: song.id, mode: "tts", line: 0, timers: [], oscs: [] };
     anthemSession = sess;
+    voice.speaking = true;
     render(true);
     var speakLine = function (idx) {
       if (anthemSession !== sess) return;
       if (idx >= lines.length) { finishAnthem(song); return; }
       highlightAnthemLine(idx);
-      var u = new window.SpeechSynthesisUtterance(lines[idx]);
+      tamimSay({ kind: "text", text: lines[idx] }, null, 0,
+        { speak: false, keepBubble: true });
+      var u = new window.SpeechSynthesisUtterance(cleanSpeechText(lines[idx]));
       u.lang = wantLang;
-      u.rate = 0.92;
-      if (voice) u.voice = voice;
+      u.rate = voiceRate() * 0.97;
+      u.pitch = 1.12;
+      if (picked) u.voice = picked;
+      u.onstart = function () {
+        if (anthemSession === sess) { voice.speaking = true; renderTamim(); }
+      };
       u.onend = function () { speakLine(idx + 1); };
-      u.onerror = function () {
+      u.onerror = function (ev) {
         if (anthemSession !== sess) return;
+        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
         anthemSession = null;
+        voice.speaking = false;
         anthemMsg = t("ttsUnavailable");
         render(true);
       };
@@ -1513,7 +1551,8 @@
       html += '<p class="step-progress center">' + esc(t("questionOf")
         .replace("{a}", String(mapQuiz.idx + 1))
         .replace("{b}", String(mapQuiz.questions.length))) + '</p>' +
-        '<div class="question">' + esc(L(q.q)) + '</div><div class="options">';
+        '<div class="question">' + esc(L(q.q)) + '</div>' +
+        voiceToolbar("wilaya") + '<div class="options">';
       q.options[lang()].forEach(function (opt, i) {
         var cls = "option";
         if (mapQuiz.checked && i === q.correct) cls += " correct";
@@ -1657,7 +1696,13 @@
     L(entry.body).split("\n").forEach(function (line) {
       html += '<p>' + esc(line) + '</p>';
     });
-    html += '</div><button class="btn secondary" data-action="enc-fav" data-id="' +
+    html += '</div><div class="voice-row">' +
+      '<button class="btn secondary small" data-action="enc-read">🔊 ' +
+      esc(t("readEntry")) + '</button>' +
+      '<button class="btn secondary small voice-stop-btn" data-action="voice-stop" ' +
+      'aria-label="' + esc(t("stopSpeaking")) + '">⏹</button></div>' +
+      (voiceMsg ? '<div class="voice-msg">' + esc(voiceMsg) + '</div>' : '') +
+      '<button class="btn secondary" data-action="enc-fav" data-id="' +
       entry.id + '">' + esc(t(p.encFav[entry.id] ? "favRemove" : "favAdd")) +
       '</button></div>' + bottomNav();
     return html;
@@ -2471,8 +2516,291 @@
       state.tamim = { hidden: false, tipIndex: 0 };
     if (typeof state.tamim.hidden !== "boolean") state.tamim.hidden = false;
     if (typeof state.tamim.tipIndex !== "number") state.tamim.tipIndex = 0;
+    if (typeof state.tamim.voiceOn !== "boolean") state.tamim.voiceOn = true;
+    if (typeof state.tamim.autoRead !== "boolean") state.tamim.autoRead = false;
+    if (["slow", "normal", "fast"].indexOf(state.tamim.rate) === -1)
+      state.tamim.rate = "normal";
     return state.tamim;
   }
+  /* ---------------- Tamim's voice (speechSynthesis) ----------------
+     Device TTS only, no external assets. Tamim speaks his phrases and
+     tips, reads questions/options, Why cards and encyclopedia entries.
+     Explicit read buttons always work (unless game sound is muted);
+     spontaneous speech respects the voice on/off setting, and auto-read
+     is a separate opt-in toggle. */
+  function voiceRate() {
+    var r = tamimState().rate;
+    return r === "slow" ? 0.78 : r === "fast" ? 1.16 : 0.95;
+  }
+  function refreshVoices() {
+    try {
+      var synth = window.speechSynthesis;
+      if (synth && synth.getVoices) voice.voices = synth.getVoices() || [];
+    } catch (e) { /* voices stay as they were */ }
+    return voice.voices;
+  }
+  function pickVoice(wantLang) {
+    var voices = refreshVoices();
+    var prefix = wantLang.slice(0, 2).toLowerCase();
+    var best = null, bestScore = -1;
+    voices.forEach(function (v) {
+      var vl = String(v.lang || "").toLowerCase().replace("_", "-");
+      if (vl.indexOf(prefix) !== 0) return;
+      var score = vl === wantLang.toLowerCase() ? 100 : 70;
+      if (v.localService) score += 5;
+      if (v.default) score += 2;
+      if (score > bestScore) { bestScore = score; best = v; }
+    });
+    return best;
+  }
+  function cleanSpeechText(text) {
+    var s = String(text == null ? "" : text)
+      .replace(/<[^>]*>/g, " ");
+    /* Morse code on its own: say the dots and dashes as words. */
+    if (/^[·.\-−\s]+$/.test(s.trim()) && /[·.\-−]/.test(s)) {
+      s = s.split("").map(function (ch) {
+        if (ch === "·" || ch === ".")
+          return lang() === "ar" ? " نقطة " : " dot ";
+        if (ch === "-" || ch === "−")
+          return lang() === "ar" ? " شرطة " : " dash ";
+        return " ";
+      }).join("");
+    }
+    s = s.replace(/·/g, lang() === "ar" ? " نقطة " : " dot ")
+      .replace(/−/g, lang() === "ar" ? " شرطة " : " dash ")
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, " ")
+      .replace(/[«»“”"*_#>|]/g, " ")
+      .replace(/\s+([.!?؟،,؛:])/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim();
+    return s;
+  }
+  function speechChunks(text) {
+    var parts = String(text).split(/(?<=[.!?؟])\s+|\n+/);
+    var chunks = [], cur = "";
+    parts.forEach(function (part) {
+      part = part.trim();
+      if (!part) return;
+      while (part.length > 180) {
+        var cut = part.lastIndexOf(" ", 180);
+        if (cut < 60) cut = 180;
+        if (cur) { chunks.push(cur); cur = ""; }
+        chunks.push(part.slice(0, cut).trim());
+        part = part.slice(cut).trim();
+      }
+      if ((cur + " " + part).trim().length > 180) {
+        if (cur) chunks.push(cur);
+        cur = part;
+      } else cur = (cur + " " + part).trim();
+    });
+    if (cur) chunks.push(cur);
+    return chunks.length ? chunks : [text];
+  }
+  function voiceFail(msg, opts) {
+    voiceMsg = msg;
+    if (!opts.quiet && opts.bubble !== false)
+      tamimSay({ kind: "text", text: msg }, "wave", 8000, { speak: false });
+    return false;
+  }
+  function speakText(text, opts) {
+    opts = opts || {};
+    var clean = cleanSpeechText(text);
+    if (!clean) return false;
+    if (!state.sound) return voiceFail(t("voiceMutedNote"), opts);
+    if (!opts.force && !tamimState().voiceOn) return false;
+    if (opts.force) voice.gesture = true;
+    if (!voice.gesture) {
+      /* Browsers need a user gesture first: remember the greeting and
+         speak it after the player's first tap. */
+      voice.pending = { text: clean, bubble: tamim.bubble };
+      return false;
+    }
+    var synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== "function")
+      return voiceFail(t("voiceUnavailable"), opts);
+    var wantLang = lang() === "ar" ? "ar-DZ" : "en-US";
+    var picked = pickVoice(wantLang);
+    if (voice.voices.length && !picked)
+      return voiceFail(t("voiceUnavailable"), opts);
+    if (anthemSession && anthemSession.mode === "tts") stopAnthemAudio();
+    var seq = ++voice.seq;
+    voice.pending = null;
+    voiceMsg = null;
+    voice.speaking = true;
+    if (opts.bubble !== false) {
+      tamimSay({ kind: "text", text: opts.bubbleText || clean },
+        opts.mood || null, 0, { speak: false, keepBubble: true,
+          moodMs: Math.min(30000, 2500 + clean.length * 90) });
+    }
+    renderTamim();
+    var chunks = speechChunks(clean);
+    var speakChunk = function (idx) {
+      if (seq !== voice.seq) return;
+      if (idx >= chunks.length) {
+        voice.speaking = false;
+        renderTamim();
+        if (tamim.bubble && tamim.bubble.kind === "text" &&
+            tamim.bubble.text === (opts.bubbleText || clean)) {
+          if (tamim.bubbleTimer) clearTimeout(tamim.bubbleTimer);
+          tamim.bubbleTimer = setTimeout(function () {
+            tamim.bubble = null;
+            if (!tamim.walking) tamim.mood = tamimBaseMood();
+            renderTamim();
+          }, 2400);
+        }
+        if (opts.onEnd) opts.onEnd();
+        return;
+      }
+      var u = new window.SpeechSynthesisUtterance(chunks[idx]);
+      u.lang = wantLang;
+      u.rate = voiceRate() * (opts.rateFactor || 1);
+      u.pitch = 1.15; // slightly youthful
+      u.volume = 1;
+      if (picked) u.voice = picked;
+      u.onstart = function () {
+        if (seq === voice.seq) { voice.speaking = true; renderTamim(); }
+      };
+      u.onend = function () { speakChunk(idx + 1); };
+      u.onerror = function (ev) {
+        if (seq !== voice.seq) return;
+        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
+        voice.speaking = false;
+        renderTamim();
+        voiceFail(t("voiceUnavailable"), opts);
+      };
+      try { synth.speak(u); } catch (e) { u.onerror(); }
+    };
+    try { synth.cancel(); } catch (e) { /* ignore */ }
+    speakChunk(0);
+    return true;
+  }
+  function stopSpeech(keepAnthem) {
+    voice.seq++;
+    voice.pending = null;
+    if (!keepAnthem && anthemSession && anthemSession.mode === "tts")
+      stopAnthemAudio();
+    var synth = window.speechSynthesis;
+    if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } }
+    if (voice.speaking) { voice.speaking = false; renderTamim(); }
+  }
+  function maybeSpeakPending() {
+    var pending = voice.pending;
+    if (!pending || voice.speaking) return;
+    voice.pending = null;
+    if (tamim.bubble !== pending.bubble) return;
+    speakText(pending.text, { bubble: false, quiet: true });
+  }
+  function questionSpeechText(q) {
+    var ordAr = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
+    var ordEn = ["one", "two", "three", "four", "five", "six"];
+    var text = t("questionIntro") + ": " + cleanSpeechText(L(q.q));
+    if (!/[.!?؟]$/.test(text)) text += lang() === "ar" ? "؟" : ".";
+    var opts = (q.options && q.options[lang()]) || [];
+    if (opts.length) {
+      text += " " + t("optionsIntro") + ": ";
+      opts.forEach(function (opt, i) {
+        text += (lang() === "ar"
+          ? "الاختيار " + (ordAr[i] || (i + 1)) + ": "
+          : "Option " + (ordEn[i] || (i + 1)) + ": ") +
+          cleanSpeechText(opt) + ". ";
+      });
+    }
+    return text.trim();
+  }
+  function currentQuestion(kind) {
+    if (kind === "lesson" && lesson) {
+      var item = lesson.queue[lesson.idx];
+      return item ? questionAt(section(), item.u, item.q) : null;
+    }
+    if (kind === "wilaya" && mapQuiz && !mapQuiz.done)
+      return mapQuiz.questions[mapQuiz.idx] || null;
+    if (kind === "activity" && activity) return activity.currentQ || null;
+    return null;
+  }
+  function readCurrentQuestion(kind) {
+    var q = currentQuestion(kind);
+    if (!q) return false;
+    return speakText(questionSpeechText(q),
+      { force: true, mood: "think" });
+  }
+  function voiceToolbar(kind) {
+    var ts = tamimState();
+    return '<div class="voice-toolbar">' +
+      '<button class="voice-btn" data-action="read-question" data-kind="' +
+      kind + '">🔊 ' + esc(t("readQuestion")) + '</button>' +
+      '<button class="voice-btn voice-stop-btn" data-action="voice-stop" ' +
+      'aria-label="' + esc(t("stopSpeaking")) + '" title="' +
+      esc(t("stopSpeaking")) + '">⏹</button>' +
+      '<button class="voice-btn voice-auto' + (ts.autoRead ? " active" : "") +
+      '" data-action="voice-auto-toggle" aria-pressed="' +
+      (ts.autoRead ? "true" : "false") + '">📖 ' + esc(t("autoReadShort")) +
+      ': ' + esc(ts.autoRead ? t("voiceOn") : t("voiceOff")) + '</button></div>' +
+      (voiceMsg ? '<div class="voice-msg">' + esc(voiceMsg) + '</div>' : '');
+  }
+  function maybeAutoRead(force) {
+    var ts = tamimState();
+    if (!ts.autoRead || !ts.voiceOn || !state.sound || !voice.gesture)
+      return;
+    var kind = null, key = null;
+    if (view === "lesson" && lesson && !lesson.checked) {
+      var item = lesson.queue[lesson.idx];
+      kind = "lesson";
+      key = "lesson|" + lesson.kind + "|" + lesson.idx + "|" +
+        (item ? item.u + "-" + item.q : "");
+    } else if (view === "wilaya" && mapQuiz && !mapQuiz.done &&
+        !mapQuiz.checked) {
+      kind = "wilaya";
+      key = "wilaya|" + mapQuiz.n + "|" + mapQuiz.idx;
+    } else if (view === "activity" && activity && activity.currentQ &&
+        !activity.checked && !activity.lastWhy) {
+      kind = "activity";
+      key = "activity|" + activity.id + "|" + activity.phase + "|" +
+        activity.idx;
+    }
+    if (!kind) return;
+    if (!force && voice.autoKey === key) return;
+    voice.autoKey = key;
+    readCurrentQuestion(kind);
+  }
+  function voiceSettingsHtml() {
+    var ts = tamimState();
+    var rates = [["slow", t("rateSlow")], ["normal", t("rateNormal")],
+      ["fast", t("rateFast")]];
+    var html = '<div class="card voice-settings"><h3>🎙️ ' +
+      esc(t("voiceSettingsTitle")) + '</h3><p class="muted">' +
+      esc(t("voiceSettingsSub")) + '</p>' +
+      '<div class="voice-setting-row"><span>' + esc(t("tamimVoice")) +
+      '</span><button class="voice-btn' + (ts.voiceOn ? " active" : "") +
+      '" data-action="voice-toggle" aria-pressed="' +
+      (ts.voiceOn ? "true" : "false") + '">' +
+      esc(ts.voiceOn ? t("voiceOn") : t("voiceOff")) + '</button></div>' +
+      '<div class="voice-setting-row"><span>' +
+      esc(t("autoReadQuestions")) +
+      '</span><button class="voice-btn' + (ts.autoRead ? " active" : "") +
+      '" data-action="voice-auto-toggle" aria-pressed="' +
+      (ts.autoRead ? "true" : "false") + '">' +
+      esc(ts.autoRead ? t("voiceOn") : t("voiceOff")) + '</button></div>' +
+      '<div class="voice-setting-row"><span>' + esc(t("speechRate")) +
+      '</span><span class="voice-rate-row">';
+    rates.forEach(function (r) {
+      html += '<button class="voice-btn' + (ts.rate === r[0] ? " active" : "") +
+        '" data-action="voice-rate" data-rate="' + r[0] + '">' +
+        esc(r[1]) + '</button>';
+    });
+    html += '</span></div><div class="voice-row">' +
+      '<button class="btn secondary small" data-action="voice-test">' +
+      esc(t("voiceTest")) + '</button>' +
+      '<button class="btn secondary small voice-stop-btn" ' +
+      'data-action="voice-stop" aria-label="' + esc(t("stopSpeaking")) +
+      '">⏹</button></div>' +
+      (voiceMsg ? '<div class="voice-msg">' + esc(voiceMsg) + '</div>' : '') +
+      (!state.sound ? '<div class="voice-msg">' + esc(t("voiceMutedNote")) +
+        '</div>' : '') +
+      '<p class="muted voice-device-note">' + esc(t("voiceDeviceNote")) +
+      '</p></div>';
+    return html;
+  }
+
   function tamimReducedMotion() {
     try {
       return !!(window.matchMedia &&
@@ -2495,6 +2823,7 @@
   }
   function tamimBubbleText() {
     if (!tamim.bubble) return "";
+    if (tamim.bubble.kind === "text") return tamim.bubble.text || "";
     if (tamim.bubble.kind === "tip") {
       var tips = window.TAMIM_TIPS || [];
       var tip = tips[tamim.bubble.idx % tips.length];
@@ -2502,7 +2831,8 @@
     }
     return tamimPhraseText(tamim.bubble.cat, tamim.bubble.idx);
   }
-  function tamimSay(bubble, mood, ms) {
+  function tamimSay(bubble, mood, ms, opts) {
+    opts = opts || {};
     if (bubble && bubble.kind === "phrase" && typeof bubble.idx !== "number") {
       var cat = bubble.cat;
       tamim.phraseIdx[cat] = (tamim.phraseIdx[cat] || 0);
@@ -2512,15 +2842,26 @@
     tamim.bubble = bubble;
     if (mood) {
       tamim.mood = mood;
-      tamim.moodUntil = Date.now() + (ms || 5000);
+      tamim.moodUntil = Date.now() + (opts.moodMs || ms || 5000);
     }
     if (tamim.bubbleTimer) clearTimeout(tamim.bubbleTimer);
-    tamim.bubbleTimer = setTimeout(function () {
-      tamim.bubble = null;
-      if (!tamim.walking) tamim.mood = tamimBaseMood();
-      renderTamim();
-    }, ms || 5200);
+    if (!opts.keepBubble) {
+      tamim.bubbleTimer = setTimeout(function () {
+        tamim.bubble = null;
+        if (!tamim.walking) tamim.mood = tamimBaseMood();
+        renderTamim();
+      }, ms || 5200);
+    }
     renderTamim();
+    /* Tamim speaks his phrases and tips aloud (unless this bubble is
+       itself the spoken-text display, or auto-read is about to read a
+       lesson question and would clash with the encouragement). */
+    if (opts.speak !== false && bubble &&
+        (bubble.kind === "phrase" || bubble.kind === "tip")) {
+      var clash = bubble.kind === "phrase" && bubble.cat === "lesson" &&
+        tamimState().autoRead;
+      if (!clash) speakText(tamimBubbleText(), { bubble: false, quiet: true });
+    }
   }
   function tamimReact(cat, mood) {
     tamimSay({ kind: "phrase", cat: cat }, mood, mood === "sad" ? 6500 : 4500);
@@ -2558,6 +2899,7 @@
       (view === "activity" && activity && activity.checked);
     root.className = "tamim-root side-" + tamim.side +
       " face-" + tamim.facing + " mood-" + tamim.mood +
+      (voice.speaking ? " talking" : "") +
       (tamim.walking ? " walking" : "") +
       (tamim.menu ? " menu-open" : "") +
       (raised ? " tamim-raised" : "") +
@@ -2571,12 +2913,31 @@
     var html = "";
     if (tamim.bubble || tamim.menu) {
       html += '<div class="tamim-bubble"><div class="tamim-bubble-name">⚜️ ' +
-        esc(t("tamimName")) + '</div><div class="tamim-bubble-text">' +
-        esc(tamim.bubble ? tamimBubbleText() : t("tamimTapHint")) + '</div></div>';
+        esc(t("tamimName")) +
+        (voice.speaking ? ' <span class="tamim-speaking">🔊 ' +
+          esc(t("tamimSpeaking")) + '</span>' : '') +
+        '</div><div class="tamim-bubble-text">' +
+        esc(tamim.bubble ? tamimBubbleText() : t("tamimTapHint")) + '</div>' +
+        (voice.speaking
+          ? '<button class="tamim-stop-btn" data-action="voice-stop">⏹ ' +
+            esc(t("stopSpeaking")) + '</button>'
+          : '') + '</div>';
     }
     if (tamim.menu) {
+      var vts = tamimState();
       html += '<div class="tamim-menu">' +
         '<button data-action="tamim-tip">💡 ' + esc(t("tamimTip")) + '</button>' +
+        '<button data-action="voice-toggle" aria-pressed="' +
+        (vts.voiceOn ? "true" : "false") + '">🎙️ ' + esc(t("tamimVoice")) +
+        ': ' + esc(vts.voiceOn ? t("voiceOn") : t("voiceOff")) + '</button>' +
+        '<button data-action="voice-auto-toggle" aria-pressed="' +
+        (vts.autoRead ? "true" : "false") + '">📖 ' +
+        esc(t("autoReadShort")) + ': ' +
+        esc(vts.autoRead ? t("voiceOn") : t("voiceOff")) + '</button>' +
+        '<button data-action="voice-test">' + esc(t("voiceTest")) + '</button>' +
+        '<button data-action="voice-rate-cycle">⏩ ' + esc(t("speechRate")) +
+        ': ' + esc(t(vts.rate === "slow" ? "rateSlow"
+          : vts.rate === "fast" ? "rateFast" : "rateNormal")) + '</button>' +
         '<button data-action="tamim-daily">🎯 ' + esc(t("tamimDaily")) + '</button>' +
         '<button data-action="tamim-anthem">🎵 ' + esc(t("tamimAnthem")) + '</button>' +
         '<button data-action="tamim-map">🗺️ ' + esc(t("tamimMap")) + '</button>' +
@@ -2593,7 +2954,8 @@
     root.innerHTML = html;
   }
   function tamimWalk() {
-    if (tamimState().hidden || tamim.menu || tamimReducedMotion()) return;
+    if (tamimState().hidden || tamim.menu || voice.speaking ||
+        tamimReducedMotion()) return;
     if (typeof document !== "undefined" && document.hidden) return;
     tamim.facing = tamim.side === "a" ? "right" : "left";
     tamim.side = tamim.side === "a" ? "b" : "a";
@@ -2662,6 +3024,13 @@
   function startTamim() {
     if (tamim.started) return;
     tamim.started = true;
+    refreshVoices();
+    try {
+      var synth = window.speechSynthesis;
+      if (synth && synth.addEventListener)
+        synth.addEventListener("voiceschanged", refreshVoices);
+      else if (synth) synth.onvoiceschanged = refreshVoices;
+    } catch (e) { /* voice list refresh is best-effort */ }
     renderTamim();
     if (!tamimReducedMotion()) {
       setTimeout(tamimWalk, 14000);
@@ -2672,6 +3041,7 @@
   /* ---------------- render root ---------------- */
   function render(keepScroll) {
     var prevView = tamim.lastView;
+    if (prevView && view !== prevView) stopSpeech();
     setDir();
     var app = document.getElementById("app");
     if (view === "sections" || !section()) app.innerHTML = renderSections();
@@ -2697,17 +3067,23 @@
     if (!keepScroll) window.scrollTo(0, 0);
     tamimOnRender(prevView);
     tamim.lastView = view;
+    maybeAutoRead(false);
   }
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", function (ev) {
+    if (!voice.gesture) {
+      voice.gesture = true;
+      setTimeout(maybeSpeakPending, 90);
+    }
     var el = ev.target.closest ? ev.target.closest("[data-action]") : null;
     if (!el) return;
     var action = el.getAttribute("data-action");
     var p = section() ? prog() : null;
     switch (action) {
       case "lang":
-        stopAnthemAudio(); stopTools();
+        stopSpeech(); stopAnthemAudio(); stopTools();
+        voiceMsg = null; voice.autoKey = null;
         state.lang = lang() === "ar" ? "en" : "ar";
         state.langToggled = true; save(); sound("click"); render(); break;
       case "choose-section":
@@ -2742,6 +3118,7 @@
         break;
       case "wilaya-check": {
         if (!mapQuiz || mapQuiz.checked || mapQuiz.selected < 0) break;
+        stopSpeech();
         var mq = mapQuiz.questions[mapQuiz.idx];
         mapQuiz.checked = true;
         if (mapQuiz.selected === mq.correct) {
@@ -2751,6 +3128,7 @@
       }
       case "wilaya-continue":
         if (!mapQuiz) break;
+        stopSpeech();
         mapQuiz.idx++; mapQuiz.selected = -1; mapQuiz.checked = false;
         if (mapQuiz.idx >= mapQuiz.questions.length) finishWilayaQuiz();
         else render(true);
@@ -2809,7 +3187,9 @@
       case "activity-open": startActivity(el.getAttribute("data-id")); break;
       case "activity-close": activity = null; view = "activities"; render(); break;
       case "activity-start-quiz":
-        activity.phase = "quiz"; activity.idx = 0; activity.selected = -1; activity.checked = false; render(); break;
+        stopSpeech();
+        activity.phase = "quiz"; activity.idx = 0; activity.selected = -1;
+        activity.checked = false; activity.currentQ = null; render(); break;
       case "fire-step":
       case "order-step": {
         var stepAct = activityById(activity.id);
@@ -2824,7 +3204,8 @@
               setTimeout(function () {
                 if (!activity || activity.id !== doneId) return;
                 activity.phase = "quiz"; activity.idx = 0;
-                activity.selected = -1; activity.checked = false; render();
+                activity.selected = -1; activity.checked = false;
+                activity.currentQ = null; render();
               }, 650);
             } else setTimeout(finishActivity, 650);
           }
@@ -2843,6 +3224,7 @@
         if (!activity.checked) { activity.selected = Number(el.getAttribute("data-i")); sound("click"); render(); }
         break;
       case "act-check": {
+        stopSpeech();
         var a = activityById(activity.id);
         var q;
         if (activity.id === "compass") {
@@ -2857,6 +3239,7 @@
         render(); break;
       }
       case "act-continue": {
+        stopSpeech();
         var total = (activity.rounds && activity.rounds.length)
           ? activity.rounds.length : activityById(activity.id).quiz.length;
         activity.idx++; activity.selected = -1; activity.checked = false;
@@ -2865,6 +3248,7 @@
       }
       case "compass-point": {
         if (activity.lastWhy) break;
+        stopSpeech();
         var r = activity.rounds[activity.idx];
         if (!r || r.type !== "tap") break;
         var tapped = el.getAttribute("data-id");
@@ -2882,6 +3266,7 @@
         break;
       }
       case "compass-continue":
+        stopSpeech();
         activity.lastWhy = null; activity.idx++;
         if (activity.idx >= activity.rounds.length) finishActivity(); else render();
         break;
@@ -2891,6 +3276,7 @@
         sound("click"); render(); break;
       }
       case "pack-check": {
+        stopSpeech();
         var items = activityById("packing").items;
         activity.checked = true; activity.packWhys = []; activity.errors = 0;
         items.forEach(function (item, idx) {
@@ -3083,6 +3469,61 @@
         trs.running = false; trs.elapsed = 0; trs.remain = 0; trs.done = false;
         sound("click"); render(true); break;
       }
+      case "read-question":
+        voiceMsg = null;
+        readCurrentQuestion(el.getAttribute("data-kind"));
+        if (voiceMsg) render(true); else renderTamim();
+        break;
+      case "read-why": {
+        voiceMsg = null;
+        var whyText = "";
+        try { whyText = decodeURIComponent(el.getAttribute("data-text") || ""); }
+        catch (e) { whyText = ""; }
+        if (whyText) speakText(t("why") + " " + whyText,
+          { force: true, mood: "think" });
+        if (voiceMsg) render(true); else renderTamim();
+        break;
+      }
+      case "enc-read": {
+        voiceMsg = null;
+        var encEntry = encById(encId);
+        if (encEntry) speakText(L(encEntry.title) + ". " +
+          L(encEntry.body).split("\n").join(". "),
+          { force: true, mood: "think" });
+        if (voiceMsg) render(true); else renderTamim();
+        break;
+      }
+      case "voice-stop":
+        stopSpeech(); renderTamim(); break;
+      case "voice-toggle": {
+        var vts2 = tamimState();
+        vts2.voiceOn = !vts2.voiceOn;
+        if (!vts2.voiceOn) stopSpeech();
+        voiceMsg = null; save(); sound("pop"); render(true); break;
+      }
+      case "voice-auto-toggle": {
+        var vts3 = tamimState();
+        vts3.autoRead = !vts3.autoRead;
+        voiceMsg = null; save(); sound("pop");
+        if (!vts3.autoRead) stopSpeech();
+        render(true);
+        if (vts3.autoRead) { voice.autoKey = null; maybeAutoRead(true); }
+        break;
+      }
+      case "voice-rate":
+        tamimState().rate = el.getAttribute("data-rate");
+        save(); sound("pop"); render(true); break;
+      case "voice-rate-cycle": {
+        var order = ["slow", "normal", "fast"];
+        var cur = order.indexOf(tamimState().rate);
+        tamimState().rate = order[(cur + 1) % order.length];
+        save(); sound("pop"); render(true); break;
+      }
+      case "voice-test":
+        tamim.menu = false; voiceMsg = null;
+        speakText(t("voiceTestText"), { force: true, mood: "wave" });
+        if (voiceMsg) render(true); else renderTamim();
+        break;
       case "tamim-patrol":
         tamim.menu = false;
         if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
@@ -3099,10 +3540,14 @@
         stopAnthemAudio(); stopTools(); toolMsg = null; toolId = null;
         view = "tools"; sound("click"); render(); break;
       case "tamim-tap":
+        if (voice.speaking) {
+          stopSpeech(); tamim.menu = false; renderTamim(); break;
+        }
         tamim.menu = !tamim.menu;
         if (tamim.menu && !tamim.bubble) tamimSay({ kind: "phrase", cat: "greeting" }, "wave", 6000);
         sound("pop"); renderTamim(); break;
       case "tamim-tip": {
+        tamim.menu = false;
         var tips = window.TAMIM_TIPS || [];
         if (tips.length) {
           var ts = tamimState();
@@ -3133,6 +3578,7 @@
         stopAnthemAudio(); encMsg = null;
         view = "encyclopedia"; sound("click"); render(); break;
       case "tamim-hide":
+        stopSpeech();
         tamim.menu = false; tamim.bubble = null;
         tamimState().hidden = true; save(); sound("pop"); renderTamim(); break;
       case "tamim-show":
@@ -3140,7 +3586,7 @@
         tamimSay({ kind: "phrase", cat: "greeting" }, "wave", 5000); break;
       case "change-section": view = "sections"; render(); break;
       case "sound-toggle":
-        if (state.sound) stopAnthemAudio();
+        if (state.sound) { stopSpeech(); stopAnthemAudio(); }
         state.sound = !state.sound; save(); render(); if (state.sound) sound("click"); break;
       case "reset":
         showModal('<h3>🗑️ ' + esc(t("resetSection")) + '</h3><p>' + esc(t("resetConfirm")) + '</p>' +
@@ -3170,6 +3616,13 @@
       again.focus();
       try { again.setSelectionRange(again.value.length, again.value.length); }
       catch (e) { /* search inputs may not support selection */ }
+    }
+  });
+
+  document.addEventListener("keydown", function () {
+    if (!voice.gesture) {
+      voice.gesture = true;
+      setTimeout(maybeSpeakPending, 90);
     }
   });
 

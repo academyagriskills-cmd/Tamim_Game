@@ -587,6 +587,50 @@ console.log(`patrol: ${patrolRivals.length} rival patrols, ` +
   `ranks ${scoutRanks.length}, packing ${packingItems.length} items, ` +
   `whistle signals ${whistleSignals.length}`);
 
+/* ---- Tamim's voice: strings in both languages + safe defaults ---- */
+["voiceSettingsTitle", "voiceSettingsSub", "tamimVoice", "voiceOn",
+ "voiceOff", "autoReadQuestions", "autoReadShort", "speechRate",
+ "rateSlow", "rateNormal", "rateFast", "voiceTest", "voiceTestText",
+ "readQuestion", "readWhy", "readEntry", "stopSpeaking",
+ "tamimSpeaking", "voiceMutedNote", "voiceUnavailable",
+ "voiceDeviceNote", "questionIntro", "optionsIntro"].forEach((key) => {
+  if (!i18nAll.ar || !String(i18nAll.ar[key] || "").trim())
+    fail(`i18n ar: missing voice string ${key}`);
+  if (!i18nAll.en || !String(i18nAll.en[key] || "").trim())
+    fail(`i18n en: missing voice string ${key}`);
+});
+/* app.js is DOM code, so check its voice wiring as source text:
+   defaults (voice on, auto-read off, normal rate), the read/stop/
+   toggle actions, and speechSynthesis use. */
+const appSrc = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
+[["voiceOn: true", "Tamim voice must default ON"],
+ ["autoRead: false", "auto-read must default OFF"],
+ ['rate: "normal"', "speech rate must default to normal"],
+ ["state.tamim.voiceOn = true", "old saves must gain voiceOn=true"],
+ ["state.tamim.autoRead = false", "old saves must gain autoRead=false"],
+ ["speechSynthesis", "voice must use device speechSynthesis"],
+ ["voiceschanged", "voice list must refresh on voiceschanged"],
+ ['"read-question"', "read-question button action missing"],
+ ['"read-why"', "read-why button action missing"],
+ ['"enc-read"', "encyclopedia read action missing"],
+ ['"voice-stop"', "stop-speaking action missing"],
+ ['"voice-toggle"', "voice on/off toggle missing"],
+ ['"voice-auto-toggle"', "auto-read toggle missing"],
+ ['"voice-test"', "voice test button missing"],
+ ["questionSpeechText", "question+options speech text builder missing"],
+ ["cleanSpeechText", "spoken-text cleaning missing"],
+ ["maybeAutoRead", "auto-read wiring missing"],
+].forEach(([needle, msg]) => {
+  if (!appSrc.includes(needle)) fail(`voice: ${msg} (${needle})`);
+});
+const cssSrc = fs.readFileSync(path.join(root, "css", "styles.css"), "utf8");
+if (!cssSrc.includes(".tamim-root.talking .t-mouth"))
+  fail("voice: talking mouth animation CSS missing");
+if (!cssSrc.includes("tamim-talk"))
+  fail("voice: tamim-talk keyframes missing");
+console.log("voice: bilingual strings, defaults (on/off/normal), " +
+  "read/stop/auto/test actions, talking animation ok");
+
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 
 if (errors.length) {
