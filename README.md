@@ -72,6 +72,31 @@ age sections, in Arabic and English.
   tip (14 bilingual tips) or to jump to the daily challenge or anthems;
   you can hide/show him anytime (your choice is saved), and he respects
   the sound setting and reduced-motion preference.
+- **🗺️ خريطة الجزائر الكشفية** (في تبويب النشاطات): الولايات الـ58 كلها
+  بأرقامها الرسمية، مجمعة في أربع جهات (الوسط، الشرق، الغرب، الجنوب)،
+  مع بحث وتصفية. لكل ولاية بطاقة بمعلمها المشهور وحقيقة قصيرة، وتحدٍّ
+  من سؤالين (المعلم والجهة) دون خسارة قلوب: النجاح يجمع طابع الولاية
+  (+10 نقاط XP أول مرة)، وإكمال جهة كاملة يمنح +30 جوهرة، وجمع
+  الطوابع الـ58 يفتح وسام «جامع الولايات». الطوابع تُحفظ لكل مرحلة.
+  **🗺️ Scout Map of Algeria** (in the Activities tab): all 58 wilayas
+  with their official numbers, grouped into four regions (Centre, East,
+  West, South), with search and filtering. Each wilaya has a card with
+  its famous landmark and a short fact, plus a 2-question challenge
+  (landmark and region) with no heart loss: passing collects the
+  wilaya stamp (+10 XP the first time), completing a whole region
+  grants +30 gems, and collecting all 58 stamps unlocks the
+  "Wilaya Collector" achievement. Stamps are saved per section.
+- **📚 موسوعة كشفية** (في تبويب النشاطات): 50 مقالاً قصيراً باللغتين في
+  سبع فئات — العقد والربطات، الإسعافات الأولية، القانون والوعد، تاريخ
+  الكشافة الجزائرية، الشارات ومعانيها، مهارات المخيم، والطبيعة
+  والبيئة — مع بحث وتصفية ومفضلة ⭐. قراءة كل مقال أول مرة تمنح
+  +2 نقطة XP، وتُحفظ قراءاتك ومفضلتك لكل مرحلة.
+  **📚 Scout Encyclopedia** (in the Activities tab): 50 short bilingual
+  entries in seven categories — Knots & Lashings, First Aid, Law &
+  Promise, Algerian Scout History, Badges & Their Meaning, Camp
+  Skills, and Nature & Environment — with search, filtering and ⭐
+  favourites. Reading each entry for the first time earns +2 XP, and
+  your reads and favourites are saved per section.
 - بطاقة **«لماذا؟»** من سطر واحد بعد كل خطأ، و**«مراجعة الأخطاء»** هي أسرع
   طريقة لاستعادة القلوب: كل إجابة صحيحة في المراجعة تعيد قلباً فوراً ومجاناً.
   A one-line **"Why?"** card after every mistake, and **Mistakes Review** is
@@ -143,6 +168,8 @@ js/activities-pros.js    الإطفاء، التسلق، الطيار، المي
 js/league.js            منطق الدوري الأسبوعي والتحدي اليومي / weekly league + daily challenge logic
 js/anthems-data.js      الأناشيد الستة: كلمات وألحان / the 6 anthems: lyrics + melodies
 js/tamim-data.js        عبارات ونصائح «تميم الكشاف» / Tamim the Scout phrases + tips
+js/wilayas-data.js      الولايات الـ58: أسماء ومعالم وحقائق / the 58 wilayas: names, landmarks, facts
+js/encyclopedia-data.js مقالات الموسوعة الكشفية / scout encyclopedia entries
 js/app.js               منطق اللعبة / game engine
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
 ```

@@ -9,6 +9,10 @@
   var SECTIONS = (window.SECTIONS || []).slice().sort(function (a, b) { return a.order - b.order; });
   var ACTIVITIES = window.ACTIVITIES || [];
   var ANTHEMS = window.ANTHEMS || [];
+  var WILAYAS = window.WILAYAS || [];
+  var WILAYA_REGIONS = window.WILAYA_REGIONS || [];
+  var ENCYCLOPEDIA = window.ENCYCLOPEDIA || [];
+  var ENCYCLOPEDIA_CATS = window.ENCYCLOPEDIA_CATS || [];
 
   /* ---------------- state ---------------- */
   function defaultProg() {
@@ -19,7 +23,8 @@
       mistakes: [], activities: {}, reviewsCleared: 0,
       weekKey: null, weeklyXp: 0, tier: 0, lastWeekRank: null,
       leagueTop3: false, leagueFirst: false,
-      daily: null, dailyCount: 0, anthems: {}
+      daily: null, dailyCount: 0, anthems: {},
+      wilayas: {}, wilayaRegions: {}, encRead: {}, encFav: {}
     };
   }
   function loadState() {
@@ -49,6 +54,9 @@
     if (!state.sections[state.sectionId]) state.sections[state.sectionId] = defaultProg();
     var p = state.sections[state.sectionId];
     if (!p.anthems || typeof p.anthems !== "object") p.anthems = {};
+    ["wilayas", "wilayaRegions", "encRead", "encFav"].forEach(function (k) {
+      if (!p[k] || typeof p[k] !== "object") p[k] = {};
+    });
     ensureLeague(p);
     regenHearts(p);
     return p;
@@ -227,6 +235,14 @@
   var anthemId = null;   // open anthem song id
   var anthemSession = null; // {id, mode, line, timers:[], oscs:[]} while audio plays
   var anthemMsg = null;  // status/reward message on the anthem screen
+  var mapFilter = "all"; // wilaya map region filter
+  var mapQuery = "";     // wilaya map search text
+  var wilayaNum = null;  // open wilaya number
+  var mapQuiz = null;    // active wilaya mini-quiz session
+  var encFilter = "all"; // encyclopedia category filter ("favs" = favourites)
+  var encQuery = "";     // encyclopedia search text
+  var encId = null;      // open encyclopedia entry id
+  var encMsg = null;     // reward message on the entry screen
   /* «تميم الكشاف» floating assistant session state (prefs persist in
      state.tamim; mood/bubble/menu are per-session only). */
   var tamim = { side: "a", facing: "right", mood: "idle", moodUntil: 0,
@@ -258,7 +274,8 @@
       ["badges", "🏅", t("badges")], ["profile", "👤", t("profile")]
     ];
     var html = '<nav class="bottomnav">';
-    var navView = (view === "anthems" || view === "anthem") ? "activities" : view;
+    var navView = ["anthems", "anthem", "map", "wilaya", "encyclopedia", "enc-entry"]
+      .indexOf(view) !== -1 ? "activities" : view;
     items.forEach(function (it) {
       html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (navView === it[0] ? "active" : "") + '">' +
         '<span class="ico">' + it[1] + '</span>' + esc(it[2]) + '</button>';
@@ -654,7 +671,10 @@
       { icon: "🌐", name: { ar: "ثنائي اللغة", en: "Bilingual Scout" }, desc: { ar: "بدّل لغة اللعبة", en: "Switch the game language" }, got: !!state.langToggled },
       { icon: "🌅", name: { ar: "بطل التحدي اليومي", en: "Daily Challenger" }, desc: { ar: "أنهِ أول تحدي يومي", en: "Finish your first daily challenge" }, got: (p.dailyCount || 0) >= 1 },
       { icon: "📅", name: { ar: "أسبوع من التحديات", en: "Week of Challenges" }, desc: { ar: "أنهِ 7 تحديات يومية", en: "Finish 7 daily challenges" }, got: (p.dailyCount || 0) >= 7 },
-      { icon: "🏆", name: { ar: "نجم الصدارة", en: "League Star" }, desc: { ar: "أنهِ أسبوعاً في المراكز الثلاثة الأولى أو تصدّر الدوري", en: "Finish a week in the top 3 or reach rank 1" }, got: !!(p.leagueTop3 || p.leagueFirst) }
+      { icon: "🏆", name: { ar: "نجم الصدارة", en: "League Star" }, desc: { ar: "أنهِ أسبوعاً في المراكز الثلاثة الأولى أو تصدّر الدوري", en: "Finish a week in the top 3 or reach rank 1" }, got: !!(p.leagueTop3 || p.leagueFirst) },
+      { icon: "🗺️", name: { ar: "مستكشف الولايات", en: "Wilaya Explorer" }, desc: { ar: "اجمع طوابع 10 ولايات في خريطة الجزائر", en: "Collect 10 wilaya stamps on the Algeria map" }, got: stampCount(p) >= 10 },
+      { icon: "🏅", name: { ar: "جامع الولايات", en: "Wilaya Collector" }, desc: { ar: "اجمع طوابع الولايات الـ58 كلها", en: "Collect all 58 wilaya stamps" }, got: WILAYAS.length > 0 && stampCount(p) >= WILAYAS.length },
+      { icon: "📚", name: { ar: "قارئ الموسوعة", en: "Encyclopedia Reader" }, desc: { ar: "اقرأ 10 مقالات في الموسوعة الكشفية", en: "Read 10 scout encyclopedia entries" }, got: Object.keys(p.encRead || {}).length >= 10 }
     ];
   }
   function renderBadges() {
@@ -732,6 +752,13 @@
       '<button class="anthems-banner" data-action="anthems-open">' +
       '<span class="ico">🎵</span><span class="txt"><b>' + esc(t("anthemsTitle")) + '</b>' +
       '<small>' + esc(t("anthemsBannerSub")) + '</small></span><span class="go">›</span></button>' +
+      '<button class="anthems-banner map-banner" data-action="map-open">' +
+      '<span class="ico">🗺️</span><span class="txt"><b>' + esc(t("mapTitle")) + '</b>' +
+      '<small>' + esc(t("mapBannerSub")) + ' · ' + stampCount(p) + '/' + WILAYAS.length +
+      '</small></span><span class="go">›</span></button>' +
+      '<button class="anthems-banner enc-banner" data-action="enc-open">' +
+      '<span class="ico">📚</span><span class="txt"><b>' + esc(t("encTitle")) + '</b>' +
+      '<small>' + esc(t("encBannerSub")) + '</small></span><span class="go">›</span></button>' +
       '<div class="chip-row">';
     cats.forEach(function (c) {
       html += '<button class="chip' + (actFilter === c[0] ? " active" : "") +
@@ -1309,6 +1336,315 @@
     speakLine(0);
   }
 
+  /* ---------------- scout map of Algeria (58 wilayas) ----------------
+     Stamps, region bonuses, encyclopedia reads/favourites persist per
+     section in prog() (p.wilayas, p.wilayaRegions, p.encRead, p.encFav),
+     like activity stars and anthems. */
+  function wilayaByNum(n) {
+    for (var i = 0; i < WILAYAS.length; i++) if (WILAYAS[i].n === n) return WILAYAS[i];
+    return null;
+  }
+  function regionById(id) {
+    for (var i = 0; i < WILAYA_REGIONS.length; i++)
+      if (WILAYA_REGIONS[i].id === id) return WILAYA_REGIONS[i];
+    return null;
+  }
+  function stampCount(p) {
+    return WILAYAS.filter(function (w) { return !!p.wilayas[w.n]; }).length;
+  }
+  function regionStamps(p, regionId) {
+    var list = WILAYAS.filter(function (w) { return w.region === regionId; });
+    var got = list.filter(function (w) { return !!p.wilayas[w.n]; }).length;
+    return { got: got, total: list.length };
+  }
+  function mapMatches(w, q) {
+    if (!q) return true;
+    var hay = (w.name.ar + " " + w.name.en + " " + w.n + " " +
+      w.landmark.ar + " " + w.landmark.en).toLowerCase();
+    return hay.indexOf(q.toLowerCase()) !== -1;
+  }
+  function renderMap() {
+    var p = prog();
+    var got = stampCount(p);
+    var html = topbar() + '<div class="main"><h2>🗺️ ' + esc(t("mapTitle")) + '</h2>' +
+      '<p class="muted">' + esc(t("mapSub")) + '</p>' +
+      '<div class="league-summary"><span>🏅 ' + esc(t("stampsCollected")) + ': <b>' +
+      got + '/' + WILAYAS.length + '</b></span>' +
+      '<div class="progress-track"><div class="progress-fill" style="width:' +
+      Math.round(got / WILAYAS.length * 100) + '%"></div></div></div>' +
+      '<input class="search-input" type="search" data-search="map" value="' +
+      esc(mapQuery) + '" placeholder="🔎 ' + esc(t("searchWilaya")) + '" aria-label="' +
+      esc(t("searchWilaya")) + '">' +
+      '<div class="chip-row"><button class="chip' + (mapFilter === "all" ? " active" : "") +
+      '" data-action="map-filter" data-cat="all">' + esc(t("catAll")) + '</button>';
+    WILAYA_REGIONS.forEach(function (r) {
+      html += '<button class="chip' + (mapFilter === r.id ? " active" : "") +
+        '" data-action="map-filter" data-cat="' + r.id + '">' + r.icon + ' ' +
+        esc(L(r.name)) + '</button>';
+    });
+    html += '</div>';
+    var anyShown = false;
+    WILAYA_REGIONS.forEach(function (r) {
+      if (mapFilter !== "all" && mapFilter !== r.id) return;
+      var list = WILAYAS.filter(function (w) {
+        return w.region === r.id && mapMatches(w, mapQuery.trim());
+      });
+      if (!list.length) return;
+      anyShown = true;
+      var rs = regionStamps(p, r.id);
+      html += '<h3 class="region-head">' + r.icon + ' ' + esc(L(r.name)) +
+        ' <span class="region-count">' + rs.got + '/' + rs.total + '</span></h3>' +
+        '<div class="wilaya-grid">';
+      list.forEach(function (w) {
+        var has = !!p.wilayas[w.n];
+        html += '<button class="wilaya-tile' + (has ? " stamped" : "") +
+          '" data-action="wilaya-open" data-n="' + w.n + '">' +
+          '<span class="w-num">' + w.n + '</span>' +
+          '<span class="w-name">' + esc(L(w.name)) + '</span>' +
+          '<span class="w-stamp">' + (has ? "🏅" : "🔒") + '</span></button>';
+      });
+      html += '</div>';
+    });
+    if (!anyShown) html += '<p class="muted center">' + esc(t("noResults")) + '</p>';
+    return html + '</div>' + bottomNav();
+  }
+  /* 2-question mini-quiz generated from the wilaya's own data: its famous
+     landmark (distractors are other wilayas' landmarks, picked by fixed
+     offsets so the quiz is stable) and its region. */
+  function wilayaQuizQuestions(w) {
+    var others = [7, 19, 31].map(function (off) {
+      return WILAYAS[(w.n - 1 + off) % WILAYAS.length];
+    });
+    var landmarkOpts = others.map(function (o) { return o.landmark; });
+    var pos = w.n % 4;
+    landmarkOpts.splice(pos, 0, w.landmark);
+    var regionOpts = WILAYA_REGIONS.map(function (r) { return r.name; });
+    var regionCorrect = WILAYA_REGIONS.map(function (r) { return r.id; }).indexOf(w.region);
+    return [
+      { q: { ar: t2("ar", "qLandmark", w), en: t2("en", "qLandmark", w) },
+        options: { ar: landmarkOpts.map(function (o) { return o.ar; }),
+                   en: landmarkOpts.map(function (o) { return o.en; }) },
+        correct: pos,
+        why: { ar: fill(window.I18N.ar.whyLandmark, w, "ar"),
+               en: fill(window.I18N.en.whyLandmark, w, "en") } },
+      { q: { ar: t2("ar", "qRegion", w), en: t2("en", "qRegion", w) },
+        options: { ar: regionOpts.map(function (o) { return o.ar; }),
+                   en: regionOpts.map(function (o) { return o.en; }) },
+        correct: regionCorrect,
+        why: { ar: fill(window.I18N.ar.whyRegion, w, "ar"),
+               en: fill(window.I18N.en.whyRegion, w, "en") } }
+    ];
+  }
+  function fill(template, w, lg) {
+    return String(template || "")
+      .replace("{name}", w.name[lg])
+      .replace("{landmark}", w.landmark[lg])
+      .replace("{region}", regionById(w.region).name[lg]);
+  }
+  function t2(lg, key, w) { return fill((window.I18N[lg] || {})[key], w, lg); }
+  function startWilayaQuiz(n) {
+    var w = wilayaByNum(n);
+    if (!w) return;
+    mapQuiz = { n: n, idx: 0, selected: -1, checked: false, correctCount: 0,
+      questions: wilayaQuizQuestions(w), done: false, msg: null };
+  }
+  function renderWilaya() {
+    var p = prog(), w = wilayaByNum(wilayaNum);
+    if (!w) { view = "map"; return renderMap(); }
+    var region = regionById(w.region);
+    var has = !!p.wilayas[w.n];
+    var html = topbar() + '<div class="main">' +
+      '<button class="back-btn" data-action="map-open">‹ ' + esc(t("backToMap")) + '</button>' +
+      '<div class="wilaya-head"><div class="w-big-num">' + w.n + '</div>' +
+      '<h2>' + esc(t("wilayaWord")) + ' ' + esc(L(w.name)) + '</h2>' +
+      '<p class="muted">' + region.icon + ' ' + esc(L(region.name)) + ' · ' +
+      esc(has ? t("stampEarned") : t("stampMissing")) + '</p></div>' +
+      '<div class="card wilaya-card"><div class="wilaya-landmark">📍 <b>' +
+      esc(t("landmarkWord")) + ':</b> ' + esc(L(w.landmark)) + '</div>' +
+      '<p class="wilaya-fact">' + esc(L(w.fact)) + '</p></div>';
+    if (!mapQuiz || mapQuiz.n !== w.n) {
+      html += '<p class="muted center">' +
+        esc(has ? t("wilayaQuizPractice") : t("wilayaQuizHint")) + '</p>' +
+        '<button class="btn" data-action="wilaya-quiz-start">' +
+        esc(t("startWilayaQuiz")) + '</button>';
+    } else if (mapQuiz.done) {
+      var passed = mapQuiz.correctCount === mapQuiz.questions.length;
+      html += '<div class="anthem-msg">' + esc(mapQuiz.msg || "") + '</div>' +
+        '<div class="row-btns">' +
+        (passed ? '' : '<button class="btn" data-action="wilaya-quiz-start">' +
+          esc(t("quizRetry")) + '</button>') +
+        '<button class="btn' + (passed ? "" : " secondary") +
+        '" data-action="map-open">🗺️ ' + esc(t("backToMap")) + '</button></div>';
+    } else {
+      var q = mapQuiz.questions[mapQuiz.idx];
+      html += '<p class="step-progress center">' + esc(t("questionOf")
+        .replace("{a}", String(mapQuiz.idx + 1))
+        .replace("{b}", String(mapQuiz.questions.length))) + '</p>' +
+        '<div class="question">' + esc(L(q.q)) + '</div><div class="options">';
+      q.options[lang()].forEach(function (opt, i) {
+        var cls = "option";
+        if (mapQuiz.checked && i === q.correct) cls += " correct";
+        else if (mapQuiz.checked && i === mapQuiz.selected) cls += " wrong";
+        else if (i === mapQuiz.selected) cls += " selected";
+        html += '<button class="' + cls + '" data-action="wilaya-option" data-i="' + i + '"' +
+          (mapQuiz.checked ? " disabled" : "") + '>' + esc(opt) + '</button>';
+      });
+      html += '</div>';
+      if (!mapQuiz.checked) {
+        html += '<div style="margin-top:20px"><button class="btn" data-action="wilaya-check"' +
+          (mapQuiz.selected < 0 ? " disabled" : "") + '>' + esc(t("check")) + '</button></div>';
+      } else {
+        var wasCorrect = mapQuiz.selected === q.correct;
+        html += '<div class="feedback ' + (wasCorrect ? "good" : "bad") + '">' +
+          '<div class="headline">' + (wasCorrect ? "✅ " + esc(t("correct")) : "❌ " + esc(t("wrong"))) + '</div>';
+        if (!wasCorrect) {
+          html += '<div class="correct-answer">' + esc(t("correctAnswerIs")) + ' ' +
+            esc(q.options[lang()][q.correct]) + '</div>' + whyCard(L(q.why));
+        }
+        html += '<button class="btn" data-action="wilaya-continue">' +
+          esc(t("continueBtn")) + '</button></div>';
+      }
+    }
+    return html + '</div>' + bottomNav();
+  }
+  function finishWilayaQuiz() {
+    var p = prog(), w = wilayaByNum(mapQuiz.n);
+    var passed = mapQuiz.correctCount === mapQuiz.questions.length;
+    mapQuiz.done = true;
+    if (!passed) {
+      mapQuiz.msg = t("quizFailed");
+      sound("wrong");
+      tamimReact("wrong", "sad");
+      render(true);
+      return;
+    }
+    if (p.wilayas[w.n]) {
+      mapQuiz.msg = t("quizPassedPractice");
+      sound("correct");
+      tamimReact("correct", "happy");
+      render(true);
+      return;
+    }
+    p.wilayas[w.n] = true;
+    addXp(p, 10);
+    touchStreak(p);
+    mapQuiz.msg = t("quizPassed") + " ⭐ +10 XP";
+    var region = regionById(w.region);
+    var rs = regionStamps(p, w.region);
+    var regionDone = rs.got === rs.total && !p.wilayaRegions[w.region];
+    if (regionDone) {
+      p.wilayaRegions[w.region] = true;
+      p.gems += 30;
+    }
+    var allDone = stampCount(p) === WILAYAS.length;
+    save();
+    sound("complete");
+    tamimReact("badge", "happy");
+    render(true);
+    if (allDone) {
+      toastModal("🏆 " + t("mapTitle"), t("allWilayasDone") +
+        (regionDone ? "\n" + t("regionBonus") : ""));
+    } else if (regionDone) {
+      toastModal(region.icon + " " + t("regionComplete").replace("{region}", L(region.name)),
+        t("regionBonus"));
+    }
+  }
+
+  /* ---------------- scout encyclopedia ---------------- */
+  function encById(id) {
+    for (var i = 0; i < ENCYCLOPEDIA.length; i++)
+      if (ENCYCLOPEDIA[i].id === id) return ENCYCLOPEDIA[i];
+    return null;
+  }
+  function encCatById(id) {
+    for (var i = 0; i < ENCYCLOPEDIA_CATS.length; i++)
+      if (ENCYCLOPEDIA_CATS[i].id === id) return ENCYCLOPEDIA_CATS[i];
+    return null;
+  }
+  function encMatches(entry, q) {
+    if (!q) return true;
+    var hay = (entry.title.ar + " " + entry.title.en + " " +
+      entry.body.ar + " " + entry.body.en).toLowerCase();
+    return hay.indexOf(q.toLowerCase()) !== -1;
+  }
+  function renderEncyclopedia() {
+    var p = prog();
+    var readCount = ENCYCLOPEDIA.filter(function (e) { return !!p.encRead[e.id]; }).length;
+    var html = topbar() + '<div class="main"><h2>📚 ' + esc(t("encTitle")) + '</h2>' +
+      '<p class="muted">' + esc(t("encSub")) + '</p>' +
+      '<div class="league-summary"><span>📖 ' + esc(t("entriesRead")) + ': <b>' +
+      readCount + '/' + ENCYCLOPEDIA.length + '</b></span></div>' +
+      '<input class="search-input" type="search" data-search="enc" value="' +
+      esc(encQuery) + '" placeholder="🔎 ' + esc(t("searchEnc")) + '" aria-label="' +
+      esc(t("searchEnc")) + '">' +
+      '<div class="chip-row"><button class="chip' + (encFilter === "all" ? " active" : "") +
+      '" data-action="enc-filter" data-cat="all">' + esc(t("catAll")) + '</button>' +
+      '<button class="chip' + (encFilter === "favs" ? " active" : "") +
+      '" data-action="enc-filter" data-cat="favs">' + esc(t("encFavs")) + '</button>';
+    ENCYCLOPEDIA_CATS.forEach(function (c) {
+      html += '<button class="chip' + (encFilter === c.id ? " active" : "") +
+        '" data-action="enc-filter" data-cat="' + c.id + '">' + c.icon + ' ' +
+        esc(L(c.name)) + '</button>';
+    });
+    html += '</div><div class="anthem-list">';
+    var shown = 0;
+    ENCYCLOPEDIA.forEach(function (entry) {
+      if (encFilter === "favs" && !p.encFav[entry.id]) return;
+      if (encFilter !== "all" && encFilter !== "favs" && entry.cat !== encFilter) return;
+      if (!encMatches(entry, encQuery.trim())) return;
+      shown++;
+      var cat = encCatById(entry.cat);
+      html += '<div class="enc-card"><button class="enc-open" data-action="enc-open-entry" data-id="' +
+        entry.id + '"><span class="ico">' + entry.icon + '</span><span class="txt">' +
+        '<b>' + esc(L(entry.title)) + '</b>' +
+        '<small>' + cat.icon + ' ' + esc(L(cat.name)) +
+        (p.encRead[entry.id] ? ' · ' + esc(t("encReadChip")) : '') + '</small>' +
+        '</span></button>' +
+        '<button class="enc-fav' + (p.encFav[entry.id] ? " on" : "") +
+        '" data-action="enc-fav" data-id="' + entry.id + '" aria-label="' +
+        esc(t(p.encFav[entry.id] ? "favRemove" : "favAdd")) + '">' +
+        (p.encFav[entry.id] ? "⭐" : "☆") + '</button></div>';
+    });
+    html += '</div>';
+    if (!shown) html += '<p class="muted center">' + esc(t("noResults")) + '</p>';
+    return html + '</div>' + bottomNav();
+  }
+  function renderEncEntry() {
+    var p = prog(), entry = encById(encId);
+    if (!entry) { view = "encyclopedia"; return renderEncyclopedia(); }
+    var cat = encCatById(entry.cat);
+    var html = topbar() + '<div class="main">' +
+      '<button class="back-btn" data-action="enc-open">‹ ' + esc(t("backToEnc")) + '</button>' +
+      '<div class="anthem-head"><div class="ico">' + entry.icon + '</div>' +
+      '<h2>' + esc(L(entry.title)) + '</h2>' +
+      '<p class="muted">' + cat.icon + ' ' + esc(L(cat.name)) + '</p></div>';
+    if (encMsg) html += '<div class="anthem-msg">' + esc(encMsg) + '</div>';
+    html += '<div class="card enc-body">';
+    L(entry.body).split("\n").forEach(function (line) {
+      html += '<p>' + esc(line) + '</p>';
+    });
+    html += '</div><button class="btn secondary" data-action="enc-fav" data-id="' +
+      entry.id + '">' + esc(t(p.encFav[entry.id] ? "favRemove" : "favAdd")) +
+      '</button></div>' + bottomNav();
+    return html;
+  }
+  function openEncEntry(id) {
+    var p = prog(), entry = encById(id);
+    if (!entry) return;
+    encId = id;
+    encMsg = null;
+    if (!p.encRead[id]) {
+      p.encRead[id] = true;
+      addXp(p, 2);
+      touchStreak(p);
+      encMsg = t("encRewardDone");
+      save();
+    }
+    view = "enc-entry";
+    sound("click");
+    render();
+  }
+
   /* ---------------- «تميم الكشاف» assistant ----------------
      A small layered CSS-3D scout (perspective + translateZ layers +
      gradient shading, no external assets) floating above the bottom
@@ -1427,6 +1763,8 @@
         '<button data-action="tamim-tip">💡 ' + esc(t("tamimTip")) + '</button>' +
         '<button data-action="tamim-daily">🎯 ' + esc(t("tamimDaily")) + '</button>' +
         '<button data-action="tamim-anthem">🎵 ' + esc(t("tamimAnthem")) + '</button>' +
+        '<button data-action="tamim-map">🗺️ ' + esc(t("tamimMap")) + '</button>' +
+        '<button data-action="tamim-enc">📚 ' + esc(t("tamimEnc")) + '</button>' +
         '<button data-action="tamim-hide">👋 ' + esc(t("tamimHide")) + '</button>' +
         '</div>';
     }
@@ -1528,6 +1866,10 @@
     else if (view === "celebrate") app.innerHTML = renderCelebrate();
     else if (view === "anthems") app.innerHTML = renderAnthems();
     else if (view === "anthem") app.innerHTML = renderAnthem();
+    else if (view === "map") app.innerHTML = renderMap();
+    else if (view === "wilaya") app.innerHTML = renderWilaya();
+    else if (view === "encyclopedia") app.innerHTML = renderEncyclopedia();
+    else if (view === "enc-entry") app.innerHTML = renderEncEntry();
     if (!keepScroll) window.scrollTo(0, 0);
     tamimOnRender(prevView);
     tamim.lastView = view;
@@ -1561,6 +1903,45 @@
       case "anthem-read": readAnthemAloud(anthemById(anthemId)); break;
       case "anthem-stop":
         stopAnthemAudio(); anthemMsg = null; render(true); break;
+      case "map-open":
+        stopAnthemAudio(); mapQuiz = null;
+        view = "map"; sound("click"); render(); break;
+      case "map-filter": mapFilter = el.getAttribute("data-cat"); sound("click"); render(true); break;
+      case "wilaya-open":
+        wilayaNum = Number(el.getAttribute("data-n")); mapQuiz = null;
+        view = "wilaya"; sound("click"); render(); break;
+      case "wilaya-quiz-start": startWilayaQuiz(wilayaNum); sound("click"); render(true); break;
+      case "wilaya-option":
+        if (mapQuiz && !mapQuiz.checked) {
+          mapQuiz.selected = Number(el.getAttribute("data-i")); sound("click"); render(true);
+        }
+        break;
+      case "wilaya-check": {
+        if (!mapQuiz || mapQuiz.checked || mapQuiz.selected < 0) break;
+        var mq = mapQuiz.questions[mapQuiz.idx];
+        mapQuiz.checked = true;
+        if (mapQuiz.selected === mq.correct) {
+          mapQuiz.correctCount++; sound("correct"); tamimReact("correct", "happy");
+        } else { sound("wrong"); tamimReact("wrong", "sad"); }
+        render(true); break;
+      }
+      case "wilaya-continue":
+        if (!mapQuiz) break;
+        mapQuiz.idx++; mapQuiz.selected = -1; mapQuiz.checked = false;
+        if (mapQuiz.idx >= mapQuiz.questions.length) finishWilayaQuiz();
+        else render(true);
+        break;
+      case "enc-open":
+        stopAnthemAudio(); encMsg = null;
+        view = "encyclopedia"; sound("click"); render(); break;
+      case "enc-filter": encFilter = el.getAttribute("data-cat"); sound("click"); render(true); break;
+      case "enc-open-entry": openEncEntry(el.getAttribute("data-id")); break;
+      case "enc-fav": {
+        var favId = el.getAttribute("data-id");
+        if (p.encFav[favId]) delete p.encFav[favId];
+        else p.encFav[favId] = true;
+        save(); sound("pop"); render(true); break;
+      }
       case "stat-hearts": showHeartsModal(); break;
       case "modal-close": closeModal(); break;
       case "modal-back": if (ev.target === el) closeModal(); break;
@@ -1722,6 +2103,16 @@
         if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
         stopAnthemAudio(); anthemMsg = null;
         view = "anthems"; sound("click"); render(); break;
+      case "tamim-map":
+        tamim.menu = false;
+        if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
+        stopAnthemAudio(); mapQuiz = null;
+        view = "map"; sound("click"); render(); break;
+      case "tamim-enc":
+        tamim.menu = false;
+        if (!section()) { tamimSay({ kind: "phrase", cat: "chooseSection" }, "wave", 5000); break; }
+        stopAnthemAudio(); encMsg = null;
+        view = "encyclopedia"; sound("click"); render(); break;
       case "tamim-hide":
         tamim.menu = false; tamim.bubble = null;
         tamimState().hidden = true; save(); sound("pop"); renderTamim(); break;
@@ -1739,6 +2130,21 @@
         break;
       case "reset-confirm":
         state.sections[state.sectionId] = defaultProg(); save(); closeModal(); view = "path"; render(); break;
+    }
+  });
+
+  document.addEventListener("input", function (ev) {
+    var el = ev.target;
+    if (!el || !el.getAttribute) return;
+    var which = el.getAttribute("data-search");
+    if (which !== "map" && which !== "enc") return;
+    if (which === "map") mapQuery = el.value; else encQuery = el.value;
+    render(true);
+    var again = document.querySelector('[data-search="' + which + '"]');
+    if (again && again.focus) {
+      again.focus();
+      try { again.setSelectionRange(again.value.length, again.value.length); }
+      catch (e) { /* search inputs may not support selection */ }
     }
   });
 

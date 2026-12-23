@@ -470,3 +470,52 @@ h1,h2,h3{margin:.2em 0}
   .tamim-root .t-arm-r,.tamim-root .t-leg-l,.tamim-root .t-leg-r,
   .tamim-root .t-arm-l,.t-sparkles,.t-think{animation:none!important}
 }
+
+/* ---------- scout map of Algeria + encyclopedia ---------- */
+.map-banner{background:linear-gradient(135deg,#065f46,#059669)}
+.enc-banner{background:linear-gradient(135deg,#7c2d12,#b45309)}
+.search-input{width:100%;border:2px solid var(--border);border-radius:14px;background:#fff;
+  padding:13px 15px;font-size:16px;font-family:inherit;color:var(--ink);margin-top:4px;min-height:50px}
+.search-input:focus{outline:3px solid var(--green-light);border-color:var(--green)}
+.region-head{margin:20px 0 10px;font-size:18px;color:var(--green-dark);
+  display:flex;align-items:center;gap:8px}
+.region-count{background:var(--green-light);color:var(--green-dark);border-radius:999px;
+  padding:2px 11px;font-size:13px;font-weight:900}
+.wilaya-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wilaya-tile{position:relative;background:#fff;border:2px dashed #d1d5db;border-radius:16px;
+  padding:14px 6px 11px;min-height:92px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:3px}
+.wilaya-tile:active{transform:translateY(2px)}
+.wilaya-tile .w-num{font-size:21px;font-weight:900;color:#9ca3af;line-height:1}
+.wilaya-tile .w-name{font-size:14.5px;font-weight:800;line-height:1.35;text-align:center}
+.wilaya-tile .w-stamp{font-size:19px;line-height:1.2;filter:grayscale(1);opacity:.55}
+.wilaya-tile.stamped{border:2px solid var(--green);background:var(--green-light);color:var(--ink);
+  box-shadow:0 3px 0 var(--green-dark)}
+.wilaya-tile.stamped .w-num{color:var(--green-dark)}
+.wilaya-tile.stamped .w-stamp{filter:none;opacity:1}
+.wilaya-head{text-align:center;margin:2px 0 12px}
+.wilaya-head .w-big-num{display:inline-flex;align-items:center;justify-content:center;
+  width:62px;height:62px;border-radius:50%;background:var(--green);color:#fff;
+  font-size:27px;font-weight:900;box-shadow:0 4px 0 var(--green-dark)}
+.wilaya-head h2{font-size:26px;color:var(--green-dark);margin-top:8px}
+.wilaya-card{margin-top:4px}
+.wilaya-landmark{font-size:17px;line-height:1.6}
+.wilaya-fact{font-size:16px;line-height:1.75;margin:9px 0 2px}
+.enc-card{display:flex;align-items:stretch;gap:8px;background:#fff;border:2px solid var(--border);
+  border-bottom-width:5px;border-radius:var(--radius);padding:8px;min-height:76px}
+.enc-open{flex:1;display:flex;align-items:center;gap:13px;text-align:start;background:none;
+  border:none;color:var(--ink);padding:7px;min-width:0}
+.enc-open .ico{font-size:36px;line-height:1}
+.enc-open .txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.enc-open .txt b{font-size:17px;line-height:1.4}
+.enc-open .txt small{color:var(--muted);font-size:13.5px;line-height:1.5}
+.enc-fav{background:#fffbeb;border:2px solid var(--border);border-radius:14px;
+  font-size:24px;min-width:52px;color:#d97706}
+.enc-fav.on{border-color:var(--yellow-border);background:var(--yellow-card)}
+.enc-body p{font-size:16.5px;line-height:1.8;margin:7px 0}
+@media (max-width:380px){
+  .wilaya-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .wilaya-tile{min-height:86px;padding:11px 4px 9px}
+  .wilaya-tile .w-name{font-size:13.5px}
+  .enc-open .ico{font-size:30px}
+}

@@ -12,7 +12,8 @@ vm.createContext(sandbox);
    "activities-data.js", "activities-camp.js", "activities-nature.js", "activities-skills.js",
    "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js",
    "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
-   "anthems-data.js", "tamim-data.js", "i18n.js"]
+   "anthems-data.js", "tamim-data.js", "wilayas-data.js",
+   "encyclopedia-data.js", "i18n.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -325,6 +326,124 @@ if (i18n.en && i18n.en.tamimName !== "Tamim the Scout")
   fail(`i18n en tamimName must be "Tamim the Scout", got ${i18n.en.tamimName}`);
 console.log(`tamim: ${tamimTips.length} bilingual scout tips, ` +
   `${Object.keys(tamimPhrases).length} phrase categories, name ar/en ok`);
+
+
+/* ---- scout map of Algeria: 58 wilayas + generated mini-quiz data ---- */
+const wilayas = sandbox.window.WILAYAS || [];
+const wilayaRegions = sandbox.window.WILAYA_REGIONS || [];
+const EXPECTED_REGION_IDS = ["center", "east", "west", "south"];
+if (wilayaRegions.length !== 4) fail(`expected 4 wilaya regions, got ${wilayaRegions.length}`);
+EXPECTED_REGION_IDS.forEach((id) => {
+  const r = wilayaRegions.find((x) => x.id === id);
+  if (!r) { fail(`missing wilaya region ${id}`); return; }
+  if (!r.icon || !r.name || !r.name.ar || !r.name.en)
+    fail(`wilaya region ${id}: missing icon/bilingual name`);
+});
+if (wilayas.length !== 58) fail(`expected 58 wilayas, got ${wilayas.length}`);
+const EXPECTED_WILAYA_NAMES = { 1: ["أدرار", "Adrar"], 16: ["الجزائر", "Alger"],
+  25: ["قسنطينة", "Constantine"], 31: ["وهران", "Oran"],
+  49: ["تيميمون", "Timimoun"], 58: ["المنيعة", "El Meniaa"] };
+wilayas.forEach((w, i) => {
+  if (w.n !== i + 1) fail(`wilaya at index ${i}: number must be ${i + 1}, got ${w.n}`);
+  if (!EXPECTED_REGION_IDS.includes(w.region)) fail(`wilaya ${w.n}: invalid region ${w.region}`);
+  ["name", "landmark", "fact"].forEach((k) => {
+    if (!w[k] || !String(w[k].ar || "").trim() || !String(w[k].en || "").trim())
+      fail(`wilaya ${w.n}: missing bilingual ${k}`);
+  });
+  const exp = EXPECTED_WILAYA_NAMES[w.n];
+  if (exp && (w.name.ar !== exp[0] || w.name.en !== exp[1]))
+    fail(`wilaya ${w.n}: name must be ${exp[0]}/${exp[1]}, got ${w.name.ar}/${w.name.en}`);
+});
+if (new Set(wilayas.map((w) => w.n)).size !== wilayas.length) fail("wilaya numbers must be unique");
+if (new Set(wilayas.map((w) => w.name.ar)).size !== wilayas.length) fail("wilaya Arabic names must be unique");
+if (new Set(wilayas.map((w) => w.name.en)).size !== wilayas.length) fail("wilaya English names must be unique");
+["ar", "en"].forEach((lang) => {
+  const landmarks = wilayas.map((w) => w.landmark && w.landmark[lang]);
+  if (new Set(landmarks).size !== landmarks.length)
+    fail(`wilaya landmark phrases must be unique (${lang}) so quiz options never repeat`);
+});
+const regionCounts = {};
+wilayas.forEach((w) => { regionCounts[w.region] = (regionCounts[w.region] || 0) + 1; });
+EXPECTED_REGION_IDS.forEach((id) => {
+  if (!regionCounts[id] || regionCounts[id] < 8)
+    fail(`wilaya region ${id} must have at least 8 wilayas, got ${regionCounts[id] || 0}`);
+});
+/* Mirror app.js wilayaQuizQuestions(): landmark distractors come from fixed
+   offsets, region options are the 4 regions — assert every generated quiz
+   has 4 distinct options per language and a valid correct index. */
+wilayas.forEach((w) => {
+  const others = [7, 19, 31].map((off) => wilayas[(w.n - 1 + off) % wilayas.length]);
+  if (others.some((o) => o.n === w.n)) fail(`wilaya ${w.n}: quiz distractor equals itself`);
+  const opts = others.map((o) => o.landmark);
+  opts.splice(w.n % 4, 0, w.landmark);
+  ["ar", "en"].forEach((lang) => {
+    const texts = opts.map((o) => o[lang]);
+    if (texts.length !== 4 || new Set(texts).size !== 4)
+      fail(`wilaya ${w.n}: landmark quiz options must be 4 distinct (${lang})`);
+    if (texts[w.n % 4] !== w.landmark[lang])
+      fail(`wilaya ${w.n}: landmark quiz correct option misplaced (${lang})`);
+  });
+  const regionIdx = EXPECTED_REGION_IDS.indexOf(w.region);
+  if (regionIdx < 0 || regionIdx > 3) fail(`wilaya ${w.n}: region quiz correct index invalid`);
+});
+console.log(`wilayas: ${wilayas.length} (regions ` +
+  EXPECTED_REGION_IDS.map((id) => `${id} ${regionCounts[id] || 0}`).join(", ") +
+  `), bilingual names/landmarks/facts, quiz data valid`);
+
+/* ---- scout encyclopedia: categories + bilingual entries ---- */
+const encCats = sandbox.window.ENCYCLOPEDIA_CATS || [];
+const encyclopedia = sandbox.window.ENCYCLOPEDIA || [];
+const EXPECTED_ENC_CATS = ["knots", "firstaid", "law", "history", "badges", "camp", "nature"];
+if (encCats.length !== EXPECTED_ENC_CATS.length)
+  fail(`expected ${EXPECTED_ENC_CATS.length} encyclopedia categories, got ${encCats.length}`);
+EXPECTED_ENC_CATS.forEach((id) => {
+  const c = encCats.find((x) => x.id === id);
+  if (!c) { fail(`missing encyclopedia category ${id}`); return; }
+  if (!c.icon || !c.name || !c.name.ar || !c.name.en)
+    fail(`encyclopedia category ${id}: missing icon/bilingual name`);
+});
+if (encyclopedia.length < 35)
+  fail(`encyclopedia needs at least 35 entries, got ${encyclopedia.length}`);
+if (new Set(encyclopedia.map((e) => e.id)).size !== encyclopedia.length)
+  fail("encyclopedia entry ids must be unique");
+const encCounts = {};
+encyclopedia.forEach((e) => {
+  encCounts[e.cat] = (encCounts[e.cat] || 0) + 1;
+  if (!e.id) fail("encyclopedia entry missing id");
+  if (!EXPECTED_ENC_CATS.includes(e.cat)) fail(`${e.id}: invalid category ${e.cat}`);
+  if (!e.icon) fail(`${e.id}: missing icon`);
+  if (!e.title || !String(e.title.ar || "").trim() || !String(e.title.en || "").trim())
+    fail(`${e.id}: missing bilingual title`);
+  ["ar", "en"].forEach((lang) => {
+    const lines = e.body && e.body[lang] ? String(e.body[lang]).split("\n") : [];
+    if (lines.length < 3 || lines.length > 6)
+      fail(`${e.id}: ${lang} body must have 3-6 lines, got ${lines.length}`);
+    else if (lines.some((l) => !l.trim())) fail(`${e.id}: empty ${lang} body line`);
+  });
+  if (e.body && e.body.ar && e.body.en &&
+      String(e.body.ar).split("\n").length !== String(e.body.en).split("\n").length)
+    fail(`${e.id}: ar/en body line counts differ`);
+});
+EXPECTED_ENC_CATS.forEach((id) => {
+  if (!encCounts[id] || encCounts[id] < 5)
+    fail(`encyclopedia category ${id} needs at least 5 entries, got ${encCounts[id] || 0}`);
+});
+/* Map/encyclopedia UI strings must exist in both languages. */
+const i18nAll = sandbox.window.I18N || {};
+["mapTitle", "mapBannerSub", "mapSub", "stampsCollected", "searchWilaya",
+ "wilayaWord", "stampEarned", "stampMissing", "landmarkWord", "startWilayaQuiz",
+ "wilayaQuizHint", "wilayaQuizPractice", "qLandmark", "qRegion", "whyLandmark",
+ "whyRegion", "questionOf", "quizPassed", "quizPassedPractice", "quizFailed",
+ "quizRetry", "backToMap", "regionComplete", "regionBonus", "allWilayasDone",
+ "encTitle", "encBannerSub", "encSub", "searchEnc", "encFavs", "encReadChip",
+ "encRewardHint", "encRewardDone", "backToEnc", "favAdd", "favRemove",
+ "noResults", "entriesRead", "tamimMap", "tamimEnc"].forEach((key) => {
+  if (!i18nAll.ar || !i18nAll.ar[key]) fail(`i18n ar: missing ${key}`);
+  if (!i18nAll.en || !i18nAll.en[key]) fail(`i18n en: missing ${key}`);
+});
+console.log(`encyclopedia: ${encyclopedia.length} entries (` +
+  EXPECTED_ENC_CATS.map((id) => `${id} ${encCounts[id] || 0}`).join(", ") +
+  `), bilingual titles/bodies`);
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 
