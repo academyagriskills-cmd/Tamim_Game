@@ -45,17 +45,25 @@ age sections, in Arabic and English.
   Badge): 1 star for bronze, 2 for silver, 3 for gold, based on your best
   score in your section. See the badge collection in the Badges tab;
   each activity card also shows its badge and tier.
-- **6 أناشيد كشفية مقروءة ومسموعة** (في تبويب النشاطات): «هيا بنا يا
-  كشاف»، «نار المخيم»، «تحت النجوم»، «علم بلادي»، «صديق الطبيعة»،
-  و«يداً بيد» — كلمات وألحان أصلية كُتبت لهذه اللعبة. اقرأ الكلمات،
-  أو استمع للحن مع تمييز السطر الحالي، أو دع اللعبة تقرأها بصوت عالٍ
-  (حسب أصوات جهازك)، واربح +5 نقاط XP أول مرة تنهي فيها كل نشيد.
-  **6 scout anthems to read and hear** (in the Activities tab):
-  "Come On, Scout", "The Campfire", "Under the Stars", "My Country's
-  Flag", "Friend of Nature", and "Hand in Hand" — original words and
-  tunes written for this game. Read the lyrics, play the melody with
-  karaoke line highlighting, or hear them read aloud (device voices
-  permitting), and earn +5 XP the first time you finish each song.
+- **12 نشيداً كشفياً مقروءاً ومسموعاً** (في تبويب النشاطات) في مجموعتين:
+  **أناشيد رسمية ووطنية** (6): «كشاف هيّا طلق المحيّا»، «شدّوا الرحال»،
+  «نحن كشاف البلاد»، «من جبالنا»، «شعب الجزائر مسلم»، و«قسماً» (النشيد
+  الوطني) — أبيات معروفة مع مناسبة كل نشيد وترجمة معناه بالإنجليزية،
+  تُقرأ بصوت تميم. و**أناشيد أصلية للعبة** (6): «هيا بنا يا كشاف»،
+  «نار المخيم»، «تحت النجوم»، «علم بلادي»، «صديق الطبيعة»، و«يداً بيد»
+  — كلمات وألحان أصلية كُتبت لهذه اللعبة، تستمع للحنها مع تمييز السطر
+  الحالي أو لقراءتها بصوت عالٍ. اربح +5 نقاط XP أول مرة تنهي فيها كل نشيد.
+  **12 scout anthems to read and hear** (in the Activities tab) in two
+  groups: **Official & Patriotic Songs** (6): "Scout, Come Forth
+  Cheerfully", "Pack Up and Set Out", "We Are the Scouts of the Land",
+  "From Our Mountains", "The People of Algeria Are Muslim", and
+  "Kassaman" (the national anthem) — established verses with each
+  song's occasion and an English meaning, read aloud by Tamim. And
+  **Original Game Songs** (6): "Come On, Scout", "The Campfire",
+  "Under the Stars", "My Country's Flag", "Friend of Nature", and
+  "Hand in Hand" — original words and tunes written for this game,
+  with karaoke melody playback or read-aloud. Earn +5 XP the first
+  time you finish each song.
 - **«تميم الكشاف» مساعدك الذكي داخل اللعبة**: كشاف صغير ثلاثي الأبعاد
   (طبقات CSS-3D: قبعة خضراء، منديل أحمر وأبيض، زي كشفي وحقيبة ظهر) يطفو
   فوق شريط التنقل، يمشي بين جانبي الشاشة، يلوّح ويقفز فرحاً عند الإجابة
@@ -98,15 +106,19 @@ age sections, in Arabic and English.
 - **🗺️ خريطة الجزائر الكشفية** (في تبويب النشاطات): الولايات الـ58 كلها
   بأرقامها الرسمية، مجمعة في أربع جهات (الوسط، الشرق، الغرب، الجنوب)،
   مع بحث وتصفية. لكل ولاية بطاقة بمعلمها المشهور وحقيقة قصيرة، وتحدٍّ
-  من سؤالين (المعلم والجهة) دون خسارة قلوب: النجاح يجمع طابع الولاية
-  (+10 نقاط XP أول مرة)، وإكمال جهة كاملة يمنح +30 جوهرة، وجمع
+  من 3 أسئلة (المعلم والجهة ورقم الولاية) دون خسارة قلوب: النجاح
+  بسؤالين على الأقل يجمع طابع الولاية (+15 نقطة XP و5 جواهر أول مرة،
+  والعلامة الكاملة 3/3 تمنح +5 جواهر إضافية)، وإكمال جهة كاملة يمنح
+  +30 جوهرة، وجمع
   الطوابع الـ58 يفتح وسام «جامع الولايات». الطوابع تُحفظ لكل مرحلة.
   **🗺️ Scout Map of Algeria** (in the Activities tab): all 58 wilayas
   with their official numbers, grouped into four regions (Centre, East,
   West, South), with search and filtering. Each wilaya has a card with
-  its famous landmark and a short fact, plus a 2-question challenge
-  (landmark and region) with no heart loss: passing collects the
-  wilaya stamp (+10 XP the first time), completing a whole region
+  its famous landmark and a short fact, plus a 3-question challenge
+  (landmark, region and wilaya number) with no heart loss: passing
+  with at least 2 correct collects the wilaya stamp (+15 XP and
+  5 gems the first time, a perfect 3/3 adds +5 bonus gems),
+  completing a whole region
   grants +30 gems, and collecting all 58 stamps unlocks the
   "Wilaya Collector" achievement. Stamps are saved per section.
 - **📚 موسوعة كشفية** (في تبويب النشاطات): 50 مقالاً قصيراً باللغتين في
@@ -143,23 +155,25 @@ age sections, in Arabic and English.
 - **🎓 شهادات وبطاقة كشاف** (في تبويب النشاطات): اكتب اسمك لتظهر
   بطاقتك الكشفية (رتبتك حسب نقاطك، مرحلتك، شاراتك من 45، أختام
   الولايات من 58، سلسلتك وتاريخ انضمامك، ورمز مزخرف للزينة فقط
-  وليس QR قابلاً للمسح) و8 شهادات تُفتح بإنجازات حقيقية (إكمال
+  وليس QR قابلاً للمسح) و12 شهادة تُفتح بإنجازات حقيقية (إكمال
   المسار، 10 شارات ذهبية، جامع الولايات الـ58، سلسلة 30 يوماً،
-  قراءة 25 مقالاً، 1000 نقطة XP، 25 شارة، 14 تحدياً يومياً). الشهادة
+  قراءة 25 مقالاً، 1000 نقطة XP، 25 شارة، سلسلة 7 أيام، 15 شارة
+  ذهبية، إنهاء النشاطات الـ45، 5000 نقطة XP، 14 تحدياً يومياً). الشهادة
   المفتوحة تُعرض باسمك وتاريخها وتُحمَّل صورة PNG أو تُشارك.
   **🎓 Certificates & Scout Card** (in the Activities tab): type your
   name for a scout card (rank by XP, section, badges of 45, wilaya
   stamps of 58, streak, join date, and a decorative-only patterned
-  code, not a scannable QR) and 8 certificates unlocked by real
+  code, not a scannable QR) and 12 certificates unlocked by real
   achievements (path completion, 10 gold badges, all 58 wilayas,
-  30-day streak, 25 encyclopedia entries, 1000 XP, 25 badges, 14
-  daily challenges). Unlocked certificates show your name and date
+  30-day streak, 25 encyclopedia entries, 1000 XP, 25 badges, 7-day
+  streak, 15 gold badges, all 45 activities, 5000 XP, 14 daily
+  challenges). Unlocked certificates show your name and date
   and download as a PNG or share.
 - **🧭 أدوات مخيم حقيقية** (في تبويب النشاطات): بوصلة حقيقية بحساس
   الهاتف (مع وضع تجريبي إن غاب الحساس)، مصباح شاشة أبيض/أحمر ليلي/
   SOS وامض مع محاولة مصباح الكاميرا بإذنك، إشارات صفارة مسموعة
   (انتباه، تجمّع، خطر، انصراف) مع شرحها، عدّاد خطوات بحساس الحركة
-  مع مسافة تقريبية، قائمة تجهيز حقيبة من 18 غرضاً مع أغراضك الخاصة
+  مع مسافة تقريبية، قائمة تجهيز حقيبة من 25 غرضاً مع أغراضك الخاصة
   ونسبة الجاهزية (تُحفظ)، وساعة إيقاف وعدّ تنازلي بتنبيه صوتي.
   الأذونات لا تُطلب إلا عند ضغطك الزر، وكل أداة لها بديل واضح إن لم
   يتوفر الحساس على جهازك.
@@ -168,7 +182,7 @@ age sections, in Arabic and English.
   red-night / flashing-SOS screen flashlight plus an optional camera
   torch with your permission, audible whistle signals (attention,
   gather, danger, dismiss) with explanations, a motion-sensor step
-  counter with approximate distance, an 18-item packing checklist
+  counter with approximate distance, a 25-item packing checklist
   with your own items and a readiness percentage (saved), and a
   stopwatch + countdown with a sound alert. Permissions are only
   requested when you tap, and every tool has a clear fallback.
@@ -195,6 +209,27 @@ age sections, in Arabic and English.
   A **daily challenge**: 5 fresh questions every day from your section
   (the same set for everyone in that section that day), no heart loss,
   XP + gem rewards once per day, and a "Why?" card after every mistake.
+
+## توحيد النسختين / Two versions, one game
+
+هذه النسخة ونسخة الـ Space المستضافة تتشاركان نفس المواصفة: 350+350
+سؤالاً، 45 نشاطاً وشارة، 12 نشيداً (6 رسمية ووطنية + 6 أصلية)، خريطة
+58 ولاية بتحدٍّ من 3 أسئلة (النجاح بسؤالين على الأقل)، موسوعة من 50
+مقالاً، 12 شهادة، وقائمة تجهيز من 25 غرضاً. الفروق المسموحة بصراحة:
+محادثة تميم الذكية وأعضاء الطليعة الحقيقيون موجودون في نسخة الـ Space
+فقط؛ هنا المنافسة محلية والطلائع المنافسة محاكاة على جهازك (لا خادم
+ولا حسابات). ومواضيع الوحدة السابعة تختلف بين النسختين، لأن تغييرها
+كان سيكسر تقدّم اللاعبين المحفوظ.
+
+This version and the hosted Space share one specification: 350+350
+questions, 45 activities and badges, 12 anthems (6 official/patriotic
++ 6 original), a 58-wilaya map with a 3-question challenge (pass with
+at least 2 correct), a 50-entry encyclopedia, 12 certificates and a
+25-item packing checklist. Allowed differences, honestly: Tamim's AI
+chat and real patrol members exist only in the Space; here the
+competition is local and rival patrols are simulated on your device
+(no server, no accounts). The seventh-unit topics also differ between
+the versions, because changing them would break saved player progress.
 
 ## التشغيل محلياً / Run locally
 
@@ -241,7 +276,7 @@ js/activities-arts.js    الموسيقي، الرسام، الخياط، الص
 js/activities-earth.js   البستاني، الأشجار، الجيولوجي، المؤرخ / Gardener, Trees, Geologist, Historian
 js/activities-pros.js    الإطفاء، التسلق، الطيار، الميكانيكي / Firefighter, Climber, Pilot, Mechanic
 js/league.js            منطق الدوري الأسبوعي والتحدي اليومي / weekly league + daily challenge logic
-js/anthems-data.js      الأناشيد الستة: كلمات وألحان / the 6 anthems: lyrics + melodies
+js/anthems-data.js      الأناشيد الـ12: رسمية وأصلية / the 12 anthems: official + original
 js/tamim-data.js        عبارات ونصائح «تميم الكشاف» / Tamim the Scout phrases + tips
 js/wilayas-data.js      الولايات الـ58: أسماء ومعالم وحقائق / the 58 wilayas: names, landmarks, facts
 js/encyclopedia-data.js مقالات الموسوعة الكشفية / scout encyclopedia entries

@@ -71,7 +71,14 @@
     { id: "hygiene",  icon: "🧼", name: { ar: "فرشاة أسنان وصابون",   en: "Toothbrush and soap" } },
     { id: "notebook", icon: "📓", name: { ar: "دفتر وقلم",            en: "Notebook and pencil" } },
     { id: "bag",      icon: "🎒", name: { ar: "حقيبة ظهر مريحة",      en: "Comfortable backpack" } },
-    { id: "trashbag", icon: "🗑️", name: { ar: "كيس للنفايات",         en: "Bag for rubbish" } }
+    { id: "trashbag", icon: "🗑️", name: { ar: "كيس للنفايات",         en: "Bag for rubbish" } },
+    { id: "mat",      icon: "🧘", name: { ar: "حصيرة أو فراش أرضي",   en: "Sleeping mat" } },
+    { id: "utensils", icon: "🍽️", name: { ar: "صحون وأدوات أكل",      en: "Plate, cup and cutlery" } },
+    { id: "towel",    icon: "🏖️", name: { ar: "منشفة",                en: "Towel" } },
+    { id: "insect",   icon: "🦟", name: { ar: "طارد حشرات",           en: "Insect repellent" } },
+    { id: "drybags",  icon: "🛍️", name: { ar: "أكياس ضد الماء",       en: "Waterproof bags" } },
+    { id: "emergency",icon: "🪪", name: { ar: "بطاقة طوارئ وعنوان",   en: "Emergency contact card" } },
+    { id: "games",    icon: "🎲", name: { ar: "لعبة صغيرة أو كتاب",   en: "Small game or book" } }
   ];
 
   /* Whistle signals: pattern = [beep seconds, gap seconds, beep, …].

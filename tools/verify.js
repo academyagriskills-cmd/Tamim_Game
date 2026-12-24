@@ -247,28 +247,47 @@ else {
   console.log("daily challenge: 5 seeded questions per section/day, no duplicates");
 }
 
-/* ---- anthems: 6 original bilingual songs with melodies ---- */
+/* ---- anthems: 12 songs, 6 official/patriotic + 6 original (shared spec) ---- */
 const anthems = sandbox.window.ANTHEMS || [];
-const EXPECTED_ANTHEMS = ["march", "campfire", "stars", "flag", "nature", "handinhand"];
-if (anthems.length !== 6) fail(`expected 6 anthems, got ${anthems.length}`);
+const EXPECTED_OFFICIAL = ["kashaf-hayya", "shuddu-alrihal", "kashaf-albilad",
+  "min-jibalina", "shaab-aljazair", "qassaman"];
+const EXPECTED_ORIGINAL = ["march", "campfire", "stars", "flag", "nature", "handinhand"];
+const EXPECTED_ANTHEMS = EXPECTED_OFFICIAL.concat(EXPECTED_ORIGINAL);
+if (anthems.length !== 12) fail(`expected 12 anthems, got ${anthems.length}`);
+EXPECTED_OFFICIAL.forEach((id) => {
+  const song = anthems.find((x) => x.id === id);
+  if (song && song.group !== "official") fail(`${id}: group must be official`);
+  if (song && (!song.occasion || !song.occasion.ar || !song.occasion.en))
+    fail(`${id}: missing bilingual occasion note`);
+});
+EXPECTED_ORIGINAL.forEach((id) => {
+  const song = anthems.find((x) => x.id === id);
+  if (song && song.group !== "original") fail(`${id}: group must be original`);
+});
+if (anthems.filter((a) => a.group === "official").length !== 6)
+  fail("expected exactly 6 official anthems");
+if (anthems.filter((a) => a.group === "original").length !== 6)
+  fail("expected exactly 6 original anthems");
 if (new Set(anthems.map((a) => a.id)).size !== anthems.length) fail("duplicate anthem ids");
 EXPECTED_ANTHEMS.forEach((id) => {
   const song = anthems.find((x) => x.id === id);
   if (!song) { fail(`missing anthem ${id}`); return; }
   if (!song.icon) fail(`${id}: missing icon`);
   if (!song.title || !song.title.ar || !song.title.en) fail(`${id}: missing bilingual title`);
-  if (typeof song.bpm !== "number" || song.bpm < 50 || song.bpm > 160)
+  if (song.group === "original" &&
+      (typeof song.bpm !== "number" || song.bpm < 50 || song.bpm > 160))
     fail(`${id}: bpm ${song.bpm} outside 50..160`);
   ["ar", "en"].forEach((lang) => {
     const lines = song.lines && song.lines[lang];
-    if (!Array.isArray(lines) || lines.length < 8 || lines.length > 12)
-      fail(`${id}: ${lang} lyrics must have 8-12 lines, got ${lines && lines.length}`);
+    if (!Array.isArray(lines) || lines.length < 4 || lines.length > 12)
+      fail(`${id}: ${lang} lyrics must have 4-12 lines, got ${lines && lines.length}`);
     else if (lines.some((l) => !String(l).trim())) fail(`${id}: empty ${lang} lyric line`);
   });
   if (song.lines && song.lines.ar && song.lines.en &&
       song.lines.ar.length !== song.lines.en.length)
     fail(`${id}: ar/en lyric line counts differ`);
-  if (!Array.isArray(song.melody) || !song.lines || song.melody.length !== song.lines.ar.length)
+  if (song.group === "original" &&
+      (!Array.isArray(song.melody) || !song.lines || song.melody.length !== song.lines.ar.length))
     fail(`${id}: melody must have one note row per lyric line`);
   (song.melody || []).forEach((row, li) => {
     if (!Array.isArray(row) || !row.length) fail(`${id} melody line ${li}: empty`);
@@ -284,9 +303,9 @@ EXPECTED_ANTHEMS.forEach((id) => {
     });
   });
 });
-const melodyKeys = anthems.map((a) => JSON.stringify(a.melody));
+const melodyKeys = anthems.filter((a) => a.melody).map((a) => JSON.stringify(a.melody));
 if (new Set(melodyKeys).size !== melodyKeys.length) fail("anthem melodies must be distinct");
-console.log(`anthems: ${anthems.length} original bilingual songs (${anthems.map((a) => a.id).join(", ")})`);
+console.log(`anthems: ${anthems.length} bilingual songs (6 official + 6 original: ${anthems.map((a) => a.id).join(", ")})`);
 
 
 /* ---- «تميم الكشاف» assistant: tips, phrases, UI strings ---- */
@@ -385,10 +404,17 @@ wilayas.forEach((w) => {
   });
   const regionIdx = EXPECTED_REGION_IDS.indexOf(w.region);
   if (regionIdx < 0 || regionIdx > 3) fail(`wilaya ${w.n}: region quiz correct index invalid`);
+  /* Third question: official number, distractors by fixed offsets. */
+  const numOpts = [13, 27, 41].map((off) => String(((w.n - 1 + off) % wilayas.length) + 1));
+  numOpts.splice((w.n + 1) % 4, 0, String(w.n));
+  if (numOpts.length !== 4 || new Set(numOpts).size !== 4)
+    fail(`wilaya ${w.n}: number quiz options must be 4 distinct`);
+  if (numOpts[(w.n + 1) % 4] !== String(w.n))
+    fail(`wilaya ${w.n}: number quiz correct option misplaced`);
 });
 console.log(`wilayas: ${wilayas.length} (regions ` +
   EXPECTED_REGION_IDS.map((id) => `${id} ${regionCounts[id] || 0}`).join(", ") +
-  `), bilingual names/landmarks/facts, quiz data valid`);
+  `), bilingual names/landmarks/facts, 3-question quiz data valid (pass 2/3)`);
 
 /* ---- scout encyclopedia: categories + bilingual entries ---- */
 const encCats = sandbox.window.ENCYCLOPEDIA_CATS || [];
@@ -402,8 +428,8 @@ EXPECTED_ENC_CATS.forEach((id) => {
   if (!c.icon || !c.name || !c.name.ar || !c.name.en)
     fail(`encyclopedia category ${id}: missing icon/bilingual name`);
 });
-if (encyclopedia.length < 35)
-  fail(`encyclopedia needs at least 35 entries, got ${encyclopedia.length}`);
+if (encyclopedia.length !== 50)
+  fail(`encyclopedia must have exactly 50 entries (shared spec), got ${encyclopedia.length}`);
 if (new Set(encyclopedia.map((e) => e.id)).size !== encyclopedia.length)
   fail("encyclopedia entry ids must be unique");
 const encCounts = {};
@@ -432,8 +458,10 @@ EXPECTED_ENC_CATS.forEach((id) => {
 const i18nAll = sandbox.window.I18N || {};
 ["mapTitle", "mapBannerSub", "mapSub", "stampsCollected", "searchWilaya",
  "wilayaWord", "stampEarned", "stampMissing", "landmarkWord", "startWilayaQuiz",
- "wilayaQuizHint", "wilayaQuizPractice", "qLandmark", "qRegion", "whyLandmark",
- "whyRegion", "questionOf", "quizPassed", "quizPassedPractice", "quizFailed",
+ "wilayaQuizHint", "wilayaQuizPractice", "qLandmark", "qRegion", "qNumber",
+ "whyLandmark", "whyRegion", "whyNumber", "questionOf", "quizPassed",
+ "quizPassedPractice", "quizPerfectBonus", "quizFailed",
+ "anthemsOfficial", "anthemsOriginal", "anthemOccasion",
  "quizRetry", "backToMap", "regionComplete", "regionBonus", "allWilayasDone",
  "encTitle", "encBannerSub", "encSub", "searchEnc", "encFavs", "encReadChip",
  "encRewardHint", "encRewardDone", "backToEnc", "favAdd", "favRemove",
@@ -522,8 +550,8 @@ scoutRanks.forEach((r, i) => {
 });
 if (scoutRanks[0] && scoutRanks[0].min !== 0)
   fail("first scout rank must start at 0 XP");
-if (packingItems.length < 18)
-  fail(`packing checklist needs at least 18 items, got ${packingItems.length}`);
+if (packingItems.length !== 25)
+  fail(`packing checklist must have exactly 25 default items (shared spec), got ${packingItems.length}`);
 if (new Set(packingItems.map((x) => x.id)).size !== packingItems.length)
   fail("packing item ids must be unique");
 packingItems.forEach((x) => {
@@ -582,6 +610,16 @@ whistleSignals.forEach((sig) => {
   if (!i18nAll.ar || !i18nAll.ar[key]) fail(`i18n ar: missing ${key}`);
   if (!i18nAll.en || !i18nAll.en[key]) fail(`i18n en: missing ${key}`);
 });
+/* Certificates: exactly 12 definitions in app.js (shared spec). */
+const certAppSrc = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
+const EXPECTED_CERTS = ["path", "gold10", "wilayas58", "streak30", "enc25",
+  "xp1000", "badges25", "streak7", "gold15", "activities45", "xp5000", "daily14"];
+EXPECTED_CERTS.forEach((id) => {
+  if (!certAppSrc.includes(`{ id: "${id}", icon:`)) fail(`missing certificate ${id}`);
+});
+const certCount = (certAppSrc.match(/\{ id: "(?:path|gold10|wilayas58|streak30|enc25|xp1000|badges25|streak7|gold15|activities45|xp5000|daily14)", icon:/g) || []).length;
+if (certCount !== 12) fail(`expected exactly 12 certificates, got ${certCount}`);
+console.log(`certificates: ${certCount} definitions (${EXPECTED_CERTS.join(", ")})`);
 console.log(`patrol: ${patrolRivals.length} rival patrols, ` +
   `${patrolMissions.length} weekly missions in rotation; ` +
   `ranks ${scoutRanks.length}, packing ${packingItems.length} items, ` +

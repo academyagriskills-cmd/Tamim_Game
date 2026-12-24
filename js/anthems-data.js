@@ -1,7 +1,9 @@
-/* «الأناشيد الكشفية» — six scout songs written originally for this game
-   (original lyrics and original simple melodies; none of these is an
-   official anthem). Each melody is one array of [frequencyHz, beats]
-   notes per lyric line, so the karaoke highlight stays in sync. */
+/* «الأناشيد الكشفية» — 12 songs in two labelled groups, matching the
+   hosted Space: 6 official/patriotic songs (group "official", readable
+   established verses + English meaning, heard via read-aloud) and 6
+   songs written originally for this game (group "original", original
+   lyrics and simple melodies; each melody is one array of
+   [frequencyHz, beats] notes per lyric line for karaoke highlight). */
 (function () {
   "use strict";
   var D3 = 146.83, E3 = 164.81, F3 = 174.61, G3 = 196.00, A3 = 220.00, B3 = 246.94;
@@ -10,7 +12,97 @@
 
   window.ANTHEMS = [
     {
-      id: "march", icon: "🥁", bpm: 112,
+      id: "kashaf-hayya", icon: "⚜️", group: "official",
+      title: { ar: "كشاف هيّا طلق المحيّا", en: "Scout, Come Forth Cheerfully" },
+      occasion: { ar: "النشيد الرسمي للكشافة الإسلامية الجزائرية، يُنشد في التجمعات والمناسبات الكشفية.",
+                  en: "The official anthem of the Algerian Muslim Scouts, sung at gatherings and scout occasions." },
+      lines: {
+        ar: ["كشاف هيّا طلق المحيّا", "أدِّ إلى الهدى رسالة الفدا", "بأيدي سفرةٍ كرامٍ بررة", "كشاف هيّا هيّا كشاف",
+             "بشّر بنا العالمين واهتف بنا كل حين", "نحن الملاك الأمين نحن ابتسام الحزين", "من كل جنسٍ من كل دين"],
+        en: ["Scout, come forth with a cheerful face", "Deliver the message of sacrifice to guidance",
+             "With the hands of noble, righteous envoys", "Scout, come on, come on, O scout",
+             "Bring glad tidings of us to the worlds, call out for us at all times",
+             "We are the trustworthy angel, we are the smile of the sorrowful",
+             "From every race, from every faith"]
+      }
+    },
+    {
+      id: "shuddu-alrihal", icon: "🎒", group: "official",
+      title: { ar: "شدّوا الرحال", en: "Pack Up and Set Out" },
+      occasion: { ar: "نشيد كشفي تقليدي يُنشد عند الانطلاق إلى المخيم والرحلات.",
+                  en: "A traditional scout song sung when setting out for camp and hikes." },
+      lines: {
+        ar: ["شدّوا الرحال وهيّا معنا", "هاتوا الحقائب هاتوا الحبال", "في الغابة تحلو أيامنا", "وإلى العلا تعلو الجبال",
+             "سنمشي ونمشي وزادٌ قليل", "سنعلو ونختفي بين الهضاب", "طريقنا صعبٌ طويل", "لكننا نهوى الصعاب"],
+        en: ["Pack up and set out, come along with us", "Bring the bags, bring the ropes",
+             "In the forest our days are sweet", "And toward the heights the mountains rise",
+             "We will walk and walk with little provision", "We will climb and vanish among the hills",
+             "Our road is hard and long", "But we love a challenge"]
+      }
+    },
+    {
+      id: "kashaf-albilad", icon: "🛡️", group: "official",
+      title: { ar: "نحن كشاف البلاد", en: "We Are the Scouts of the Land" },
+      occasion: { ar: "نشيد كشفي تقليدي عن صدق الكشاف وعمله وخدمته لوطنه.",
+                  en: "A traditional scout song about the scout's honesty, work and service to his homeland." },
+      lines: {
+        ar: ["نحن كشاف البلاد خير ركنٍ للوطن", "في طريق الحق نمضي لا نبالي بالمحن",
+             "شيمة الكشاف صدقٌ روحه روح العمل", "وهو للعطاء ذخرٌ وعمادٌ وأمل"],
+        en: ["We are the scouts of the land, the homeland's finest pillar",
+             "On the path of truth we go, heedless of trials",
+             "The scout's trait is honesty; his spirit is a spirit of work",
+             "He is a store of giving, a support and a hope"]
+      }
+    },
+    {
+      id: "min-jibalina", icon: "⛰️", group: "official",
+      title: { ar: "من جبالنا", en: "From Our Mountains" },
+      occasion: { ar: "نشيد وطني جزائري من كلمات محمد العيد آل خليفة، يُنشد في المناسبات الوطنية والكشفية.",
+                  en: "An Algerian patriotic song by Mohamed Laid Al-Khalifa, sung on national and scout occasions." },
+      lines: {
+        ar: ["من جبالنا طلع صوت الأحرار", "ينادينا للاستقلال ينادينا للاستقلال", "لاستقلال وطننا",
+             "تضحيتنا للوطن خيرٌ من الحياة", "أضحّي بحياتي وبمالي عليك",
+             "يا بلادي يا بلادي أنا لا أهوى سواك", "قد سلا الدنيا فؤادي وتفانى في هواك"],
+        en: ["From our mountains rose the voice of the free", "Calling us to independence, calling us to independence",
+             "To the independence of our homeland", "Our sacrifice for the homeland is better than life",
+             "I sacrifice my life and my wealth for you", "O my country, O my country, I love none but you",
+             "My heart has forgotten the world and devoted itself to your love"]
+      }
+    },
+    {
+      id: "shaab-aljazair", icon: "🌿", group: "official",
+      title: { ar: "شعب الجزائر مسلم", en: "The People of Algeria Are Muslim" },
+      occasion: { ar: "قصيدة العلامة عبد الحميد بن باديس، نشيد وطني يُنشد في المناسبات الوطنية والكشفية.",
+                  en: "A poem by Abdelhamid Ben Badis, a patriotic song sung on national and scout occasions." },
+      lines: {
+        ar: ["شعب الجزائر مسلمٌ وإلى العروبة ينتسب", "من قال حاد عن أصله أو قال مات فقد كذب",
+             "أو رام إدماجاً له رام المحال من الطلب", "يا نشء أنت رجاؤنا وبك الصباح قد اقترب",
+             "خذ للحياة سلاحها وخض الخطوب ولا تهب", "وارفع منار العدل والإحسان واصدم من غصب"],
+        en: ["The people of Algeria are Muslim and belong to Arabness",
+             "Whoever says they strayed from their origin, or died, has lied",
+             "Or whoever sought to assimilate them sought the impossible",
+             "O youth, you are our hope, and through you the morning draws near",
+             "Take up life's weapon, face hardships and do not fear",
+             "Raise the beacon of justice and kindness, and confront the usurper"]
+      }
+    },
+    {
+      id: "qassaman", icon: "🇩🇿", group: "official",
+      title: { ar: "قسماً (النشيد الوطني)", en: "Kassaman (National Anthem)" },
+      occasion: { ar: "النشيد الوطني الجزائري من كلمات مفدي زكريا، يُنشد وقوفاً في المناسبات الرسمية ورفع العلم.",
+                  en: "Algeria's national anthem, words by Moufdi Zakaria, sung standing on official occasions and at flag raising." },
+      lines: {
+        ar: ["قسماً بالنازلات الماحقات", "والدماء الزاكيات الطاهرات", "والبنود اللامعات الخافقات",
+             "في الجبال الشامخات الشاهقات", "نحن ثرنا فحياةٌ أو ممات", "وعقدنا العزم أن تحيا الجزائر",
+             "فاشهدوا فاشهدوا فاشهدوا"],
+        en: ["We swear by the crushing calamities", "And the pure, generous blood",
+             "And the shining, fluttering banners", "In the towering, lofty mountains",
+             "We rose up: life or death", "And we resolved that Algeria shall live",
+             "So bear witness, bear witness, bear witness"]
+      }
+    },
+    {
+      id: "march", group: "original", icon: "🥁", bpm: 112,
       title: { ar: "هيا بنا يا كشاف", en: "Come On, Scout" },
       lines: {
         ar: [
@@ -52,7 +144,7 @@
       ]
     },
     {
-      id: "campfire", icon: "🔥", bpm: 84,
+      id: "campfire", group: "original", icon: "🔥", bpm: 84,
       title: { ar: "نار المخيم", en: "The Campfire" },
       lines: {
         ar: [
@@ -94,7 +186,7 @@
       ]
     },
     {
-      id: "stars", icon: "🌙", bpm: 72,
+      id: "stars", group: "original", icon: "🌙", bpm: 72,
       title: { ar: "تحت النجوم", en: "Under the Stars" },
       lines: {
         ar: [
@@ -136,7 +228,7 @@
       ]
     },
     {
-      id: "flag", icon: "🇩🇿", bpm: 96,
+      id: "flag", group: "original", icon: "🇩🇿", bpm: 96,
       title: { ar: "علم بلادي", en: "My Country's Flag" },
       lines: {
         ar: [
@@ -178,7 +270,7 @@
       ]
     },
     {
-      id: "nature", icon: "🌳", bpm: 100,
+      id: "nature", group: "original", icon: "🌳", bpm: 100,
       title: { ar: "صديق الطبيعة", en: "Friend of Nature" },
       lines: {
         ar: [
@@ -220,7 +312,7 @@
       ]
     },
     {
-      id: "handinhand", icon: "🤝", bpm: 108,
+      id: "handinhand", group: "original", icon: "🤝", bpm: 108,
       title: { ar: "يداً بيد", en: "Hand in Hand" },
       lines: {
         ar: [

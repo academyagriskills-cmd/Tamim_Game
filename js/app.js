@@ -1239,17 +1239,24 @@
   function renderAnthems() {
     var p = prog();
     var html = topbar() + '<div class="main"><h2>🎵 ' + esc(t("anthemsTitle")) + '</h2>' +
-      '<p class="muted">' + esc(t("anthemsSub")) + '</p><div class="anthem-list">';
-    ANTHEMS.forEach(function (song) {
-      var done = !!p.anthems[song.id];
-      html += '<button class="anthem-card" data-action="anthem-open" data-id="' + song.id + '">' +
-        '<span class="ico">' + song.icon + '</span><span class="txt">' +
-        '<b>' + esc(L(song.title)) + '</b>' +
-        '<small>' + esc(song.lines[lang()][0]) + '…</small>' +
-        (done ? '<span class="song-chip">' + esc(t("songEarnedChip")) + '</span>' : '') +
-        '</span><span class="go">›</span></button>';
+      '<p class="muted">' + esc(t("anthemsSub")) + '</p>';
+    [["official", "anthemsOfficial"], ["original", "anthemsOriginal"]].forEach(function (g) {
+      var songs = ANTHEMS.filter(function (song) { return song.group === g[0]; });
+      if (!songs.length) return;
+      html += '<h3 class="region-head">' + esc(t(g[1])) +
+        ' <span class="region-count">' + songs.length + '</span></h3><div class="anthem-list">';
+      songs.forEach(function (song) {
+        var done = !!p.anthems[song.id];
+        html += '<button class="anthem-card" data-action="anthem-open" data-id="' + song.id + '">' +
+          '<span class="ico">' + song.icon + '</span><span class="txt">' +
+          '<b>' + esc(L(song.title)) + '</b>' +
+          '<small>' + esc(song.lines[lang()][0]) + '…</small>' +
+          (done ? '<span class="song-chip">' + esc(t("songEarnedChip")) + '</span>' : '') +
+          '</span><span class="go">›</span></button>';
+      });
+      html += '</div>';
     });
-    return html + '</div></div>' + bottomNav();
+    return html + '</div>' + bottomNav();
   }
   function renderAnthem() {
     var p = prog(), song = anthemById(anthemId);
@@ -1259,13 +1266,15 @@
       '<button class="back-btn" data-action="anthems-open">' + esc(t("backToAnthems")) + '</button>' +
       '<div class="anthem-head"><div class="ico">' + song.icon + '</div>' +
       '<h2>' + esc(L(song.title)) + '</h2>' +
-      '<p class="muted">' + esc(p.anthems[song.id] ? t("songEarnedChip") : t("songRewardHint")) + '</p></div>';
+      '<p class="muted">' + esc(p.anthems[song.id] ? t("songEarnedChip") : t("songRewardHint")) + '</p></div>' +
+      (song.occasion ? '<div class="card"><b>🎤 ' + esc(t("anthemOccasion")) + ':</b> ' +
+        esc(L(song.occasion)) + '</div>' : '');
     if (playing) {
       html += '<button class="btn danger" data-action="anthem-stop">⏹ ' + esc(t("stopAudio")) + '</button>';
     } else {
       html += '<div class="anthem-controls">' +
-        '<button class="btn" data-action="anthem-melody">🎵 ' + esc(t("playMelody")) + '</button>' +
-        '<button class="btn secondary" data-action="anthem-read">🔊 ' + esc(t("readAloud")) + '</button></div>';
+        (song.melody ? '<button class="btn" data-action="anthem-melody">🎵 ' + esc(t("playMelody")) + '</button>' : '') +
+        '<button class="btn' + (song.melody ? " secondary" : "") + '" data-action="anthem-read">🔊 ' + esc(t("readAloud")) + '</button></div>';
     }
     if (anthemMsg) html += '<div class="anthem-msg">' + esc(anthemMsg) + '</div>';
     html += '<div class="anthem-lyrics">';
@@ -1479,9 +1488,10 @@
     if (!anyShown) html += '<p class="muted center">' + esc(t("noResults")) + '</p>';
     return html + '</div>' + bottomNav();
   }
-  /* 2-question mini-quiz generated from the wilaya's own data: its famous
+  /* 3-question mini-quiz generated from the wilaya's own data: its famous
      landmark (distractors are other wilayas' landmarks, picked by fixed
-     offsets so the quiz is stable) and its region. */
+     offsets so the quiz is stable), its region and its official number.
+     Pass = at least 2 of 3 (shared spec with the hosted Space). */
   function wilayaQuizQuestions(w) {
     var others = [7, 19, 31].map(function (off) {
       return WILAYAS[(w.n - 1 + off) % WILAYAS.length];
@@ -1491,6 +1501,11 @@
     landmarkOpts.splice(pos, 0, w.landmark);
     var regionOpts = WILAYA_REGIONS.map(function (r) { return r.name; });
     var regionCorrect = WILAYA_REGIONS.map(function (r) { return r.id; }).indexOf(w.region);
+    var numOpts = [13, 27, 41].map(function (off) {
+      return String(((w.n - 1 + off) % WILAYAS.length) + 1);
+    });
+    var numPos = (w.n + 1) % 4;
+    numOpts.splice(numPos, 0, String(w.n));
     return [
       { q: { ar: t2("ar", "qLandmark", w), en: t2("en", "qLandmark", w) },
         options: { ar: landmarkOpts.map(function (o) { return o.ar; }),
@@ -1503,14 +1518,20 @@
                    en: regionOpts.map(function (o) { return o.en; }) },
         correct: regionCorrect,
         why: { ar: fill(window.I18N.ar.whyRegion, w, "ar"),
-               en: fill(window.I18N.en.whyRegion, w, "en") } }
+               en: fill(window.I18N.en.whyRegion, w, "en") } },
+      { q: { ar: t2("ar", "qNumber", w), en: t2("en", "qNumber", w) },
+        options: { ar: numOpts.slice(), en: numOpts.slice() },
+        correct: numPos,
+        why: { ar: fill(window.I18N.ar.whyNumber, w, "ar"),
+               en: fill(window.I18N.en.whyNumber, w, "en") } }
     ];
   }
   function fill(template, w, lg) {
     return String(template || "")
       .replace("{name}", w.name[lg])
       .replace("{landmark}", w.landmark[lg])
-      .replace("{region}", regionById(w.region).name[lg]);
+      .replace("{region}", regionById(w.region).name[lg])
+      .replace("{number}", String(w.n));
   }
   function t2(lg, key, w) { return fill((window.I18N[lg] || {})[key], w, lg); }
   function startWilayaQuiz(n) {
@@ -1539,7 +1560,7 @@
         '<button class="btn" data-action="wilaya-quiz-start">' +
         esc(t("startWilayaQuiz")) + '</button>';
     } else if (mapQuiz.done) {
-      var passed = mapQuiz.correctCount === mapQuiz.questions.length;
+      var passed = mapQuiz.correctCount >= 2;
       html += '<div class="anthem-msg">' + esc(mapQuiz.msg || "") + '</div>' +
         '<div class="row-btns">' +
         (passed ? '' : '<button class="btn" data-action="wilaya-quiz-start">' +
@@ -1581,7 +1602,8 @@
   }
   function finishWilayaQuiz() {
     var p = prog(), w = wilayaByNum(mapQuiz.n);
-    var passed = mapQuiz.correctCount === mapQuiz.questions.length;
+    var passed = mapQuiz.correctCount >= 2;
+    var perfect = mapQuiz.correctCount === mapQuiz.questions.length;
     mapQuiz.done = true;
     if (!passed) {
       mapQuiz.msg = t("quizFailed");
@@ -1599,9 +1621,11 @@
     }
     p.wilayas[w.n] = true;
     weekStat(p, "stamps");
-    addXp(p, 10);
+    addXp(p, 15);
+    p.gems += 5 + (perfect ? 5 : 0);
     touchStreak(p);
-    mapQuiz.msg = t("quizPassed") + " ⭐ +10 XP";
+    mapQuiz.msg = t("quizPassed") + " ⭐ +15 XP · 💎 +5" +
+      (perfect ? "\n" + t("quizPerfectBonus") : "");
     var region = regionById(w.region);
     var rs = regionStamps(p, w.region);
     var regionDone = rs.got === rs.total && !p.wilayaRegions[w.region];
@@ -1950,6 +1974,22 @@
         name: { ar: "شهادة جامع الشارات", en: "Badge Collector Certificate" },
         req: { ar: "افتح 25 شارة نشاطات", en: "Unlock 25 activity badges" },
         got: badgesEarnedCount(p) >= 25 },
+      { id: "streak7", icon: "📅",
+        name: { ar: "شهادة أسبوع المثابرة", en: "Seven-Day Streak Certificate" },
+        req: { ar: "حافظ على سلسلة 7 أيام", en: "Keep a 7-day streak" },
+        got: p.streak >= 7 },
+      { id: "gold15", icon: "👑",
+        name: { ar: "شهادة بطل الشارات الذهبية", en: "Golden Badge Champion Certificate" },
+        req: { ar: "احصل على 15 شارة ذهبية", en: "Earn 15 gold activity badges" },
+        got: goldBadges(p) >= 15 },
+      { id: "activities45", icon: "🏕️",
+        name: { ar: "شهادة خبير النشاطات", en: "Activity Expert Certificate" },
+        req: { ar: "أنهِ النشاطات الكشفية الـ45 كلها", en: "Finish all 45 scout activities" },
+        got: ACTIVITIES.length > 0 && badgesEarnedCount(p) >= ACTIVITIES.length },
+      { id: "xp5000", icon: "🚀",
+        name: { ar: "شهادة أسطورة النقاط", en: "XP Legend Certificate" },
+        req: { ar: "اجمع 5000 نقطة XP", en: "Earn 5000 XP" },
+        got: p.xp >= 5000 },
       { id: "daily14", icon: "🌅",
         name: { ar: "شهادة بطل التحدي اليومي", en: "Daily Challenge Certificate" },
         req: { ar: "أنهِ 14 تحدياً يومياً", en: "Finish 14 daily challenges" },
