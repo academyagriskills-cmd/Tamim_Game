@@ -6,6 +6,20 @@
 A Duolingo-style mobile learning game for the Algerian Scouts, for all scout
 age sections, in Arabic and English.
 
+## ⚜️ تصميم وفكرة اللعبة / Game design & idea
+
+**تصميم وفكرة اللعبة: الكشاف عبيد الله تميم عطيه**
+
+العنوان: بلدية حساني عبد الكريم، ولاية الوادي، الجزائر
+
+© جميع الحقوق محفوظة 2026
+
+**Game design & idea: Scout Obeid Allah Tamim Attia**
+
+Address: Hassani Abdelkrim Municipality, El Oued Province, Algeria
+
+© All rights reserved 2026
+
 ## ماذا تحتوي اللعبة؟ / What's inside?
 
 - **5 مراحل كشفية** تختارها في البداية: الأشبال والزهرات، الكشاف والمرشدات،

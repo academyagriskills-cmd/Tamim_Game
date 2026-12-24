@@ -318,6 +318,12 @@ window.I18N = {
     voiceDeviceNote: "صوت تميم يستعمل أصوات جهازك نفسه، فقد يختلف صوته من هاتف لآخر، وقد لا يوجد صوت عربي في بعض الأجهزة.",
     questionIntro: "السؤال",
     optionsIntro: "الخيارات",
+    aboutTitle: "حول اللعبة",
+    creditDesign: "تصميم وفكرة اللعبة: الكشاف عبيد الله تميم عطيه",
+    creditName: "الكشاف عبيد الله تميم عطيه",
+    creditAddress: "العنوان: بلدية حساني عبد الكريم، ولاية الوادي، الجزائر",
+    creditRights: "© جميع الحقوق محفوظة",
+    creditFooter: "تصميم وفكرة اللعبة: الكشاف عبيد الله تميم عطيه © 2026 — جميع الحقوق محفوظة",
   },
   en: {
     appName: "Algerian Scouts Game",
@@ -637,5 +643,11 @@ window.I18N = {
     voiceDeviceNote: "Tamim's voice uses your device's own voices, so he may sound different from phone to phone, and some devices have no Arabic voice.",
     questionIntro: "Question",
     optionsIntro: "Options",
+    aboutTitle: "About the game",
+    creditDesign: "Game design & idea: Scout Obeid Allah Tamim Attia",
+    creditName: "Scout Obeid Allah Tamim Attia",
+    creditAddress: "Address: Hassani Abdelkrim Municipality, El Oued Province, Algeria",
+    creditRights: "© All rights reserved",
+    creditFooter: "Game design & idea: Scout Obeid Allah Tamim Attia © 2026 — All rights reserved",
   }
 };

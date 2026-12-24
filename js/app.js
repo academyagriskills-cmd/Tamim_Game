@@ -396,7 +396,7 @@
       '<button class="node' + (p.finalDone ? " done" : finalReady ? " current" : " locked") + '" style="background:#dc2626"' +
       ' data-action="node-final" data-ready="' + (finalReady ? 1 : 0) + '">🏆</button>' +
       '<span class="node-label">' + esc(t("final")) + '<br>' + esc(t("finalSub")) + '</span></div></div>';
-    html += '</div>' + bottomNav();
+    html += creditFooterHtml() + '</div>' + bottomNav();
     return html;
   }
 
@@ -737,6 +737,17 @@
     });
     return html + '</div></div>' + bottomNav();
   }
+  function aboutCardHtml() {
+    return '<div class="about-card"><div class="about-fleur">⚜️</div>' +
+      '<h3>' + esc(t("aboutTitle")) + '</h3>' +
+      '<p class="about-design">' + esc(t("creditDesign")) + '</p>' +
+      '<p class="about-name">' + esc(t("creditName")) + '</p>' +
+      '<p class="about-address">📍 ' + esc(t("creditAddress")) + '</p>' +
+      '<p class="about-rights">' + esc(t("creditRights")) + ' 2026</p></div>';
+  }
+  function creditFooterHtml() {
+    return '<footer class="credit-footer">⚜️ ' + esc(t("creditFooter")) + '</footer>';
+  }
   function renderProfile() {
     var s = section(), p = prog();
     var html = topbar() + '<div class="main"><div class="profile-head">' + mascot(100) +
@@ -750,7 +761,7 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + voiceSettingsHtml() + '<div class="row-btns">' +
+      '</div>' + voiceSettingsHtml() + aboutCardHtml() + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
       '<button class="btn secondary" data-action="change-section">🔄 ' + esc(t("changeSection")) + '</button>' +
       '<button class="btn secondary" data-action="sound-toggle">' + esc(state.sound ? t("soundOn") : t("soundOff")) + '</button>' +
@@ -2074,7 +2085,8 @@
       '<p>' + esc(t("certFor")) + '<br><b>' + esc(L(c.req)) + '</b></p>' +
       '<p class="muted">' + esc(s ? L(s.name) : "") + ' · ' + esc(L(rankFor(p).name)) +
       '<br>' + esc(t("certDate")) + ': ' + esc(p.certDates[c.id] || "") + '</p>' +
-      '<div class="cert-seal">🏅</div></div>' +
+      '<div class="cert-seal">🏅</div>' +
+      '<p class="cert-credit">' + esc(t("creditFooter")) + '</p></div>' +
       '<div class="row-btns"><button class="btn" data-action="cert-download">' +
       esc(t("certDownload")) + '</button>' +
       '<button class="btn secondary" data-action="cert-share">' +
@@ -2116,8 +2128,11 @@
     ctx.font = "24px sans-serif";
     ctx.fillText((s ? L(s.name) : "") + " · " + L(rankFor(p).name), 500, 564);
     ctx.fillText(t("certDate") + ": " + (p.certDates[c.id] || ""), 500, 604);
-    ctx.font = "52px sans-serif";
-    ctx.fillText("🏅", 500, 664);
+    ctx.font = "44px sans-serif";
+    ctx.fillText("🏅", 500, 646);
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "17px sans-serif";
+    ctx.fillText(t("creditFooter"), 500, 682);
     return canvas;
   }
   function downloadCertificate() {

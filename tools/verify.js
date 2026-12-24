@@ -669,6 +669,37 @@ if (!cssSrc.includes("tamim-talk"))
 console.log("voice: bilingual strings, defaults (on/off/normal), " +
   "read/stop/auto/test actions, talking animation ok");
 
+/* ---- author credit: exact strings in both languages + wiring ---- */
+const CREDIT = {
+  ar: ["تصميم وفكرة اللعبة: الكشاف عبيد الله تميم عطيه",
+       "العنوان: بلدية حساني عبد الكريم، ولاية الوادي، الجزائر",
+       "© جميع الحقوق محفوظة"],
+  en: ["Game design & idea: Scout Obeid Allah Tamim Attia",
+       "Address: Hassani Abdelkrim Municipality, El Oued Province, Algeria",
+       "© All rights reserved"],
+};
+["ar", "en"].forEach((lng) => {
+  ["aboutTitle", "creditDesign", "creditName", "creditAddress",
+   "creditRights", "creditFooter"].forEach((key) => {
+    if (!String((i18nAll[lng] || {})[key] || "").trim())
+      fail(`credit: i18n ${lng} missing ${key}`);
+  });
+  CREDIT[lng].forEach((line) => {
+    const joined = ["creditDesign", "creditAddress", "creditRights", "creditFooter"]
+      .map((k) => i18nAll[lng][k]).join(" | ");
+    if (!joined.includes(line)) fail(`credit: i18n ${lng} missing exact line: ${line}`);
+  });
+});
+["aboutCardHtml", "creditFooterHtml", 't("creditFooter")'].forEach((needle) => {
+  if (!appSrc.includes(needle)) fail(`credit: app.js wiring missing ${needle}`);
+});
+const readmeSrc = fs.readFileSync(path.join(root, "README.md"), "utf8");
+CREDIT.ar.concat(CREDIT.en).forEach((line) => {
+  if (!readmeSrc.includes(line)) fail(`credit: README missing exact line: ${line}`);
+});
+console.log("credit: author name/address/rights exact in ar+en, about card, " +
+  "path footer, certificate footer, README ok");
+
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 
 if (errors.length) {

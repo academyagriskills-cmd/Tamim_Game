@@ -674,3 +674,18 @@ h1,h2,h3{margin:.2em 0}
   .voice-btn{padding:8px 12px;font-size:13.5px}
   .voice-setting-row{font-size:14.5px}
 }
+
+/* ---------- author credit / about ---------- */
+.about-card{margin-top:18px;background:linear-gradient(160deg,#f0fdf4,#fffdf5);
+  border:2px solid var(--green);border-radius:18px;padding:20px 16px;text-align:center;
+  box-shadow:0 3px 0 rgba(22,163,74,.25)}
+.about-fleur{font-size:38px;line-height:1.1}
+.about-card h3{margin:6px 0 10px;font-size:19px;color:var(--green-dark,#15803d)}
+.about-design{font-weight:700;font-size:15.5px;line-height:1.7;margin:0}
+.about-name{font-weight:900;font-size:20px;line-height:1.5;margin:4px 0;color:var(--ink)}
+.about-address{color:var(--muted);font-size:14.5px;line-height:1.7;margin:2px 0}
+.about-rights{font-weight:800;font-size:14px;margin:10px 0 0;color:var(--green-dark,#15803d)}
+.credit-footer{margin:26px 4px 4px;padding-top:14px;border-top:2px dashed var(--border);
+  text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+.cert-credit{margin:14px 0 0;padding-top:10px;border-top:1px dashed var(--border);
+  color:var(--muted);font-size:12.5px;line-height:1.7}
