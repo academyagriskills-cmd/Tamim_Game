@@ -358,6 +358,7 @@
     var offsets = [0, 44, 72, 44, 0, -44, -72, -44];
     var html = topbar() + '<div class="main">';
     html += dailyCard();
+    html += installBannerHtml(false);
     if (p.mistakes.length > 0) {
       html += '<button class="banner" data-action="banner-review"><span class="ico">❤️</span><span>' +
         esc(t("mistakesBanner")) + ' (' + p.mistakes.length + ')</span></button>';
@@ -748,6 +749,59 @@
   function creditFooterHtml() {
     return '<footer class="credit-footer">⚜️ ' + esc(t("creditFooter")) + '</footer>';
   }
+
+  /* ---------------- installable app (PWA) ---------------- */
+  var deferredInstall = null; // captured beforeinstallprompt event
+  function isStandalone() {
+    try {
+      return (window.matchMedia &&
+        window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true || !!state.installed;
+    } catch (e) { return !!state.installed; }
+  }
+  function isIosDevice() {
+    var ua = (window.navigator && window.navigator.userAgent) || "";
+    return /iPhone|iPad|iPod/.test(ua) ||
+      (/Macintosh/.test(ua) && window.navigator.maxTouchPoints > 1);
+  }
+  function installBannerHtml(force) {
+    if (isStandalone())
+      return force ? '<div class="install-banner done"><span class="ico">📲</span>' +
+        '<span class="install-text">' + esc(t("installDone")) + '</span></div>' : "";
+    if (!force && state.installDismissed) return "";
+    var canPrompt = !!deferredInstall;
+    if (!force && !canPrompt && !isIosDevice()) return "";
+    var html = '<div class="install-banner"><span class="ico">📲</span>' +
+      '<span class="install-text"><strong>' + esc(t("installTitle")) + '</strong><br>' +
+      '<span class="s">' + esc(t("installSub")) + '</span>';
+    if (!canPrompt && isIosDevice())
+      html += '<br><span class="s">' + esc(t("installIos")) + '</span>';
+    html += '</span>';
+    if (canPrompt)
+      html += '<button class="btn small" data-action="install-app">' +
+        esc(t("installBtn")) + '</button>';
+    if (!force)
+      html += '<button class="install-x" data-action="install-dismiss" aria-label="' +
+        esc(t("installDismiss")) + '">✕</button>';
+    return html + '</div>';
+  }
+  if (window.addEventListener) {
+    window.addEventListener("beforeinstallprompt", function (e) {
+      if (e.preventDefault) e.preventDefault();
+      deferredInstall = e;
+      if (!state.installTamimSaid && !state.installDismissed) {
+        state.installTamimSaid = true; save();
+        setTimeout(function () {
+          tamimSay({ kind: "text", text: t("installTamim") }, "wave", 8000,
+            { speak: false });
+        }, 2500);
+      }
+      render(true);
+    });
+    window.addEventListener("appinstalled", function () {
+      deferredInstall = null; state.installed = true; save(); render(true);
+    });
+  }
   function renderProfile() {
     var s = section(), p = prog();
     var html = topbar() + '<div class="main"><div class="profile-head">' + mascot(100) +
@@ -761,7 +815,7 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + voiceSettingsHtml() + aboutCardHtml() + '<div class="row-btns">' +
+      '</div>' + voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
       '<button class="btn secondary" data-action="change-section">🔄 ' + esc(t("changeSection")) + '</button>' +
       '<button class="btn secondary" data-action="sound-toggle">' + esc(state.sound ? t("soundOn") : t("soundOff")) + '</button>' +
@@ -3639,6 +3693,22 @@
       case "tamim-show":
         tamimState().hidden = false; save(); sound("pop");
         tamimSay({ kind: "phrase", cat: "greeting" }, "wave", 5000); break;
+      case "install-app":
+        if (deferredInstall && deferredInstall.prompt) {
+          var dp = deferredInstall; deferredInstall = null;
+          dp.prompt();
+          if (dp.userChoice && dp.userChoice.then)
+            dp.userChoice.then(function (choice) {
+              if (choice && choice.outcome === "accepted") {
+                state.installed = true; save();
+              }
+              render(true);
+            });
+          else render(true);
+        }
+        break;
+      case "install-dismiss":
+        state.installDismissed = true; save(); sound("click"); render(true); break;
       case "change-section": view = "sections"; render(); break;
       case "sound-toggle":
         if (state.sound) { stopSpeech(); stopAnthemAudio(); }

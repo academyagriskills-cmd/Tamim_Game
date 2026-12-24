@@ -700,6 +700,54 @@ CREDIT.ar.concat(CREDIT.en).forEach((line) => {
 console.log("credit: author name/address/rights exact in ar+en, about card, " +
   "path footer, certificate footer, README ok");
 
+
+/* ---- installable PWA: manifest, icons, service-worker coverage ---- */
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+if (!manifest.name || !manifest.short_name) fail("pwa: manifest missing name/short_name");
+if (manifest.display !== "standalone") fail("pwa: manifest display must be standalone");
+if (!manifest.start_url || !manifest.theme_color) fail("pwa: manifest missing start_url/theme_color");
+const iconSrcs = (manifest.icons || []).map((i) => i.src);
+["icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"].forEach((src) => {
+  if (!iconSrcs.includes(src)) fail(`pwa: manifest icons missing ${src}`);
+  if (!fs.existsSync(path.join(root, src))) fail(`pwa: icon file missing on disk: ${src}`);
+});
+const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
+if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
+  fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
+const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+if (!swSrc.includes("tamim-game-v2")) fail("pwa: sw.js cache name must be tamim-game-v2");
+["skipWaiting", "clients.claim"].forEach((needle) => {
+  if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
+});
+const jsOnDisk = fs.readdirSync(path.join(root, "js")).filter((f) => f.endsWith(".js"));
+jsOnDisk.forEach((f) => {
+  if (!swSrc.includes(`"./js/${f}"`)) fail(`pwa: sw.js ASSETS missing ./js/${f}`);
+});
+["./index.html", "./manifest.webmanifest", "./css/styles.css",
+ "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"].forEach((asset) => {
+  if (!swSrc.includes(`"${asset}"`)) fail(`pwa: sw.js ASSETS missing ${asset}`);
+});
+const indexSrc = fs.readFileSync(path.join(root, "index.html"), "utf8");
+if (!indexSrc.includes('rel="manifest"')) fail("pwa: index.html missing manifest link");
+if (!indexSrc.includes("icons/icon.svg")) fail("pwa: index.html missing SVG favicon fallback");
+if (!indexSrc.includes("serviceWorker")) fail("pwa: index.html missing SW registration");
+["ar", "en"].forEach((lng) => {
+  ["installTitle", "installSub", "installBtn", "installDismiss",
+   "installIos", "installDone", "installTamim"].forEach((key) => {
+    if (!String((i18nAll[lng] || {})[key] || "").trim())
+      fail(`pwa: i18n ${lng} missing ${key}`);
+  });
+});
+["beforeinstallprompt", "appinstalled", "installBannerHtml",
+ 'data-action="install-app"', "install-dismiss", "display-mode: standalone"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle)) fail(`pwa: app.js install wiring missing ${needle}`);
+  });
+if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
+  fail("pwa: README missing play/install link");
+console.log(`pwa: manifest valid, icons svg+192+512, sw tamim-game-v2 covers ` +
+  `${jsOnDisk.length} js files, install prompt ar+en ok`);
+
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 
 if (errors.length) {

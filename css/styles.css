@@ -689,3 +689,14 @@ h1,h2,h3{margin:.2em 0}
   text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
 .cert-credit{margin:14px 0 0;padding-top:10px;border-top:1px dashed var(--border);
   color:var(--muted);font-size:12.5px;line-height:1.7}
+
+.install-banner{display:flex;align-items:center;gap:12px;background:linear-gradient(160deg,#f0fdf4,#ecfdf5);
+  border:2px solid var(--green);border-radius:var(--radius);padding:14px 16px;margin:14px 0;
+  box-shadow:0 3px 0 rgba(22,163,74,.25)}
+.install-banner .ico{font-size:30px;flex:none}
+.install-banner .install-text{flex:1;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.install-banner .install-text .s{color:var(--muted);font-size:13.5px}
+.install-banner .btn{flex:none}
+.install-banner.done{justify-content:center;text-align:center;font-weight:800;color:var(--green-dark,#15803d)}
+.install-x{flex:none;background:none;border:none;font-size:16px;color:var(--muted);
+  cursor:pointer;padding:6px;line-height:1}

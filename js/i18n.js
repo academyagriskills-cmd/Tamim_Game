@@ -324,6 +324,13 @@ window.I18N = {
     creditAddress: "العنوان: بلدية حساني عبد الكريم، ولاية الوادي، الجزائر",
     creditRights: "© جميع الحقوق محفوظة",
     creditFooter: "تصميم وفكرة اللعبة: الكشاف عبيد الله تميم عطيه © 2026 — جميع الحقوق محفوظة",
+    installTitle: "ثبّت اللعبة على هاتفك",
+    installSub: "العب دون إنترنت وافتحها من شاشتك الرئيسية كتطبيق حقيقي، وتحديثاتها تصلك تلقائياً.",
+    installBtn: "ثبّت الآن",
+    installDismiss: "لاحقاً",
+    installIos: "على آيفون أو آيباد: اضغط زر المشاركة ⬆️ في الأسفل، ثم اختر «إضافة إلى الشاشة الرئيسية».",
+    installDone: "اللعبة مثبّتة على هاتفك ✓ العب دون إنترنت متى شئت!",
+    installTamim: "ثبّتني على هاتفك يا كشاف! اضغط «ثبّت اللعبة على هاتفك» لتلعب دون إنترنت. 📲",
   },
   en: {
     appName: "Algerian Scouts Game",
@@ -649,5 +656,12 @@ window.I18N = {
     creditAddress: "Address: Hassani Abdelkrim Municipality, El Oued Province, Algeria",
     creditRights: "© All rights reserved",
     creditFooter: "Game design & idea: Scout Obeid Allah Tamim Attia © 2026 — All rights reserved",
+    installTitle: "Install the game on your phone",
+    installSub: "Play offline and open it from your home screen like a real app; updates arrive automatically.",
+    installBtn: "Install now",
+    installDismiss: "Later",
+    installIos: "On iPhone or iPad: tap the Share button ⬆️ below, then choose \u201cAdd to Home Screen\u201d.",
+    installDone: "The game is installed on your phone ✓ Play offline any time!",
+    installTamim: "Install me on your phone, scout! Tap \u201cInstall the game on your phone\u201d to play offline. 📲",
   }
 };

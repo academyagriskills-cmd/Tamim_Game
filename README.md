@@ -20,6 +20,38 @@ Address: Hassani Abdelkrim Municipality, El Oued Province, Algeria
 
 © All rights reserved 2026
 
+## 📲 العب وثبّت اللعبة / Play & install
+
+**رابط اللعب المباشر: https://academyagriskills-cmd.github.io/Tamim_Game/**
+
+افتح الرابط على هاتفك والعب فوراً، أو ثبّت اللعبة كتطبيق على شاشتك
+الرئيسية لتلعب **دون إنترنت**:
+
+- **أندرويد (Chrome):** افتح الرابط، ثم اضغط «📲 ثبّت اللعبة على هاتفك»
+  داخل اللعبة أو اختر «تثبيت التطبيق / إضافة إلى الشاشة الرئيسية» من
+  قائمة المتصفح.
+- **آيفون / آيباد (Safari):** افتح الرابط، اضغط زر المشاركة ⬆️، ثم
+  اختر «إضافة إلى الشاشة الرئيسية».
+
+بعد التثبيت تفتح اللعبة من أيقونتها كتطبيق حقيقي وتعمل دون إنترنت،
+و**تحديثاتها تصلك تلقائياً** عند فتحها مع وجود إنترنت، دون إعادة
+تثبيت ودون فقدان تقدّمك.
+
+**Direct play link: https://academyagriskills-cmd.github.io/Tamim_Game/**
+
+Open the link on your phone and play right away, or install the game as
+an app on your home screen to play **offline**:
+
+- **Android (Chrome):** open the link, then tap "📲 Install the game on
+  your phone" inside the game, or choose "Install app / Add to Home
+  screen" from the browser menu.
+- **iPhone / iPad (Safari):** open the link, tap the Share button ⬆️,
+  then choose "Add to Home Screen".
+
+Once installed, the game opens from its icon like a real app and works
+offline, and **updates arrive automatically** when you open it with an
+internet connection — no reinstalling and no lost progress.
+
 ## ماذا تحتوي اللعبة؟ / What's inside?
 
 - **5 مراحل كشفية** تختارها في البداية: الأشبال والزهرات، الكشاف والمرشدات،
