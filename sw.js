@@ -7,8 +7,6 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./css/styles.css",
   "./icons/icon.svg",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
   "./js/activities-arts.js",
   "./js/activities-camp.js",
   "./js/activities-data.js",

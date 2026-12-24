@@ -707,7 +707,7 @@ if (!manifest.name || !manifest.short_name) fail("pwa: manifest missing name/sho
 if (manifest.display !== "standalone") fail("pwa: manifest display must be standalone");
 if (!manifest.start_url || !manifest.theme_color) fail("pwa: manifest missing start_url/theme_color");
 const iconSrcs = (manifest.icons || []).map((i) => i.src);
-["icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"].forEach((src) => {
+["icons/icon.svg"].forEach((src) => {
   if (!iconSrcs.includes(src)) fail(`pwa: manifest icons missing ${src}`);
   if (!fs.existsSync(path.join(root, src))) fail(`pwa: icon file missing on disk: ${src}`);
 });
@@ -724,7 +724,7 @@ jsOnDisk.forEach((f) => {
   if (!swSrc.includes(`"./js/${f}"`)) fail(`pwa: sw.js ASSETS missing ./js/${f}`);
 });
 ["./index.html", "./manifest.webmanifest", "./css/styles.css",
- "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"].forEach((asset) => {
+ "./icons/icon.svg"].forEach((asset) => {
   if (!swSrc.includes(`"${asset}"`)) fail(`pwa: sw.js ASSETS missing ${asset}`);
 });
 const indexSrc = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -745,7 +745,7 @@ if (!indexSrc.includes("serviceWorker")) fail("pwa: index.html missing SW regist
   });
 if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
   fail("pwa: README missing play/install link");
-console.log(`pwa: manifest valid, icons svg+192+512, sw tamim-game-v2 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v2 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
