@@ -240,6 +240,10 @@
       '</button></div>';
   }
 
+  function optionLetter(i) {
+    return (lang() === "ar" ? ["أ", "ب", "ج", "د", "هـ", "و"] : ["A", "B", "C", "D", "E", "F"])[i] || String(i + 1);
+  }
+
   /* ---------------- view state ---------------- */
   var view = state.sectionId ? "path" : "sections";
   var lesson = null;      // active lesson/final/review session
@@ -316,7 +320,8 @@
 
   /* ---------------- section select ---------------- */
   function renderSections() {
-    var html = '<div class="main"><div class="hero">' + mascot(120) +
+    var html = '<div class="main"><div class="hero"><div class="hero-tamim">' +
+      tamimCharHtml() + '</div><div class="hero-mascot">' + mascot(74) + '</div>' +
       '<h1>' + esc(t("appName")) + '</h1><p class="tagline">' + esc(t("tagline")) + '</p>' +
       '<button class="lang-toggle" data-action="lang">🌐 ' + esc(t("langBtn")) + '</button></div>' +
       '<h2 class="center">' + esc(t("chooseSection")) + '</h2>' +
@@ -326,7 +331,7 @@
         '<span class="ico">' + s.icon + '</span><span><span class="name">' + esc(L(s.name)) + '</span><br>' +
         '<span class="ages">' + esc(L(s.ages)) + '</span></span><span class="chev">' + (lang() === "ar" ? "‹" : "›") + '</span></button>';
     });
-    return html + '</div>';
+    return html + aboutCardHtml() + '</div>';
   }
 
   /* ---------------- path ---------------- */
@@ -357,6 +362,11 @@
     var current = firstIncomplete(p, s);
     var offsets = [0, 44, 72, 44, 0, -44, -72, -44];
     var html = topbar() + '<div class="main">';
+    var doneCount = Object.keys(p.completed).length;
+    html += '<div class="path-hero"><span class="path-hero-ico">' + s.icon + '</span>' +
+      '<span class="path-hero-txt"><b>' + esc(L(s.name)) + '</b><small>' +
+      doneCount + '/' + lessonCount(s) + ' · ⭐ ' + p.xp + '</small></span>' +
+      '<span class="path-hero-ring">' + Math.round(doneCount / lessonCount(s) * 100) + '%</span></div>';
     html += dailyCard();
     html += installBannerHtml(false);
     if (p.mistakes.length > 0) {
@@ -365,9 +375,12 @@
     }
     var nodeIdx = 0;
     s.units.forEach(function (unit, ui) {
+      var unitDone = (isLessonDone(p, ui * 2) ? 1 : 0) + (isLessonDone(p, ui * 2 + 1) ? 1 : 0);
       html += '<div class="unit-banner" style="background:' + s.color + '"><span class="ico">' + unit.icon + '</span>' +
-        '<span><span class="t">' + esc(t("unit")) + ' ' + (ui + 1) + ': ' + esc(L(unit.title)) + '</span><br>' +
-        '<span class="s">' + esc(L(s.name)) + '</span></span></div><div class="path">';
+        '<span class="unit-txt"><span class="t">' + esc(t("unit")) + ' ' + (ui + 1) + ': ' + esc(L(unit.title)) + '</span><br>' +
+        '<span class="s">' + esc(L(s.name)) + '</span>' +
+        '<span class="unit-progress"><i style="width:' + (unitDone * 50) + '%"></i></span></span>' +
+        '<span class="unit-chip">' + unitDone + '/2</span></div><div class="path">';
       for (var half = 0; half < 2; half++) {
         var i = ui * 2 + half;
         var done = isLessonDone(p, i);
@@ -377,7 +390,9 @@
           (i === current ? '<span class="start-bubble">' + esc(t("start")) + '</span>' : '') +
           '<button class="node' + (done ? " done" : locked ? " locked" : " current") + '" style="background:' + s.color + '"' +
           ' data-action="node-lesson" data-i="' + i + '" aria-label="' + esc(t("lesson")) + ' ' + (i + 1) + '">' +
-          (done ? "✓" : locked ? "🔒" : unit.icon) + '</button>' +
+          '<span class="node-ring"></span><span class="node-face">' +
+          (done ? "✓" : locked ? "🔒" : unit.icon) + '</span>' +
+          (done ? '<span class="node-stars">★★★</span>' : '') + '</button>' +
           '<span class="node-label">' + esc(t("lesson")) + ' ' + (i + 1) + '</span></div>';
       }
       html += '</div>';
@@ -387,7 +402,8 @@
         var chestOpen = !!p.chests[chestId];
         html += '<div class="path"><div class="node-wrap">' +
           '<button class="node' + (chestOpen ? " done" : chestReady ? " current" : " locked") + '" style="background:#f59e0b"' +
-          ' data-action="node-chest" data-id="' + chestId + '" data-ready="' + (chestReady ? 1 : 0) + '">🎁</button>' +
+          ' data-action="node-chest" data-id="' + chestId + '" data-ready="' + (chestReady ? 1 : 0) + '">' +
+          '<span class="node-ring"></span><span class="node-face">🎁</span></button>' +
           '<span class="node-label">' + esc(t("chest")) + '</span></div></div>';
       }
     });
@@ -395,7 +411,8 @@
     html += '<div class="path"><div class="node-wrap">' +
       (finalReady && !p.finalDone ? '<span class="start-bubble">' + esc(t("start")) + '</span>' : '') +
       '<button class="node' + (p.finalDone ? " done" : finalReady ? " current" : " locked") + '" style="background:#dc2626"' +
-      ' data-action="node-final" data-ready="' + (finalReady ? 1 : 0) + '">🏆</button>' +
+      ' data-action="node-final" data-ready="' + (finalReady ? 1 : 0) + '">' +
+      '<span class="node-ring"></span><span class="node-face">🏆</span></button>' +
       '<span class="node-label">' + esc(t("final")) + '<br>' + esc(t("finalSub")) + '</span></div></div>';
     html += creditFooterHtml() + '</div>' + bottomNav();
     return html;
@@ -527,7 +544,7 @@
       if (lesson.checked && i === q.correct) cls += " correct";
       else if (lesson.checked && i === lesson.selected) cls += " wrong";
       else if (i === lesson.selected) cls += " selected";
-      html += '<button class="' + cls + '" data-action="option" data-i="' + i + '"' +
+      html += '<button class="' + cls + '" data-action="option" data-i="' + i + '\" data-letter=\"' + optionLetter(i) + '\"' +
         (lesson.checked ? " disabled" : "") + '>' + esc(opt) + '</button>';
     });
     html += '</div>';
@@ -1125,7 +1142,7 @@
       if (activity.checked && i === q.correct) cls += " correct";
       else if (activity.checked && i === activity.selected) cls += " wrong";
       else if (i === activity.selected) cls += " selected";
-      html += '<button class="' + cls + '" data-action="' + actionPrefix + '-option" data-i="' + i + '"' +
+      html += '<button class="' + cls + '" data-action="' + actionPrefix + '-option" data-i="' + i + '\" data-letter=\"' + optionLetter(i) + '\"' +
         (activity.checked ? " disabled" : "") + '>' + esc(opt) + '</button>';
     });
     html += '</div>';
@@ -1644,7 +1661,7 @@
         if (mapQuiz.checked && i === q.correct) cls += " correct";
         else if (mapQuiz.checked && i === mapQuiz.selected) cls += " wrong";
         else if (i === mapQuiz.selected) cls += " selected";
-        html += '<button class="' + cls + '" data-action="wilaya-option" data-i="' + i + '"' +
+        html += '<button class="' + cls + '" data-action="wilaya-option" data-i="' + i + '\" data-letter=\"' + optionLetter(i) + '\"' +
           (mapQuiz.checked ? " disabled" : "") + '>' + esc(opt) + '</button>';
       });
       html += '</div>';
@@ -2629,6 +2646,8 @@
     if (typeof state.tamim.autoRead !== "boolean") state.tamim.autoRead = false;
     if (["slow", "normal", "fast"].indexOf(state.tamim.rate) === -1)
       state.tamim.rate = "normal";
+    if (state.tamim.pos && (typeof state.tamim.pos.x !== "number" ||
+        typeof state.tamim.pos.y !== "number")) state.tamim.pos = null;
     return state.tamim;
   }
   /* ---------------- Tamim's voice (speechSynthesis) ----------------
@@ -2981,7 +3000,9 @@
       '<span class="t-leg t-leg-l"><span class="t-boot"></span></span>' +
       '<span class="t-leg t-leg-r"><span class="t-boot"></span></span>' +
       '<span class="t-arm t-arm-l"><span class="t-hand"></span></span>' +
-      '<span class="t-torso"><span class="t-badge">⚜</span><span class="t-belt"></span></span>' +
+      '<span class="t-torso"><span class="t-strap t-strap-l"></span><span class="t-strap t-strap-r"></span>' +
+      '<span class="t-pocket t-pocket-l"></span><span class="t-pocket t-pocket-r"></span>' +
+      '<span class="t-buttons"></span><span class="t-badge">⚜</span><span class="t-belt"></span></span>' +
       '<span class="t-scarf"></span><span class="t-knot"></span>' +
       '<span class="t-arm t-arm-r"><span class="t-hand"></span></span>' +
       '<span class="t-head">' +
@@ -2990,7 +3011,7 @@
         '<span class="t-eye t-eye-l"></span><span class="t-eye t-eye-r"></span>' +
         '<span class="t-nose"></span>' +
         '<span class="t-cheek t-cheek-l"></span><span class="t-cheek t-cheek-r"></span>' +
-        '<span class="t-mouth"></span>' +
+        '<span class="t-mouth"></span><span class="t-hair"></span>' +
       '</span>' +
       '<span class="t-cap"><span class="t-cap-badge">⚜</span></span>' +
       '<span class="t-brim"></span>' +
@@ -3006,13 +3027,24 @@
     var ts = tamimState();
     var raised = (view === "lesson" && lesson && lesson.checked) ||
       (view === "activity" && activity && activity.checked);
-    root.className = "tamim-root side-" + tamim.side +
+    var placedSide = ts.pos ? ((ts.pos.x > (window.innerWidth || 360) / 2) ? "b" : "a") : tamim.side;
+    root.className = "tamim-root side-" + placedSide +
       " face-" + tamim.facing + " mood-" + tamim.mood +
       (voice.speaking ? " talking" : "") +
       (tamim.walking ? " walking" : "") +
       (tamim.menu ? " menu-open" : "") +
       (raised ? " tamim-raised" : "") +
       (ts.hidden ? " tamim-hidden" : "");
+    if (ts.pos && !ts.hidden) {
+      var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+      var px = Math.max(2, Math.min(vw - 112, ts.pos.x));
+      var py = Math.max(2, Math.min(vh - 160, ts.pos.y));
+      root.style.left = px + "px"; root.style.top = py + "px";
+      root.style.bottom = "auto";
+      root.className += " tamim-placed";
+    } else {
+      root.style.left = ""; root.style.top = ""; root.style.bottom = "";
+    }
     if (ts.hidden) {
       root.innerHTML = '<button class="tamim-show" data-action="tamim-show" ' +
         'aria-label="' + esc(t("tamimShow")) + '" title="' + esc(t("tamimShow")) +
@@ -3063,8 +3095,8 @@
     root.innerHTML = html;
   }
   function tamimWalk() {
-    if (tamimState().hidden || tamim.menu || voice.speaking ||
-        tamimReducedMotion()) return;
+    if (tamimState().hidden || tamimState().pos || tamim.menu ||
+        voice.speaking || tamimReducedMotion()) return;
     if (typeof document !== "undefined" && document.hidden) return;
     tamim.facing = tamim.side === "a" ? "right" : "left";
     tamim.side = tamim.side === "a" ? "b" : "a";
@@ -3130,6 +3162,53 @@
     }
     renderTamim();
   }
+  /* Drag Tamim anywhere by finger/mouse (pointer events); a short
+     press without movement still counts as a tap and opens his menu.
+     Position persists in state.tamim.pos and is clamped on render. */
+  function initTamimDrag() {
+    var root = document.getElementById("tamim-root");
+    if (!root || root.dataset.dragWired) return;
+    root.dataset.dragWired = "1";
+    var drag = null;
+    root.addEventListener("pointerdown", function (ev) {
+      var btn = ev.target.closest ? ev.target.closest(".tamim-char-btn") : null;
+      if (!btn || tamimState().hidden) return;
+      var r = root.getBoundingClientRect();
+      drag = { id: ev.pointerId, startX: ev.clientX, startY: ev.clientY,
+        baseX: r.left, baseY: r.top, moved: false };
+      try { root.setPointerCapture(ev.pointerId); } catch (e) { /* optional */ }
+    });
+    root.addEventListener("pointermove", function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var dx = ev.clientX - drag.startX, dy = ev.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) < 9) return;
+      drag.moved = true;
+      tamim.menu = false;
+      var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+      var x = Math.max(2, Math.min(vw - 112, drag.baseX + dx));
+      var y = Math.max(2, Math.min(vh - 160, drag.baseY + dy));
+      root.style.left = x + "px"; root.style.top = y + "px";
+      root.style.bottom = "auto";
+      root.classList.add("tamim-placed", "tamim-dragging");
+      root.classList.toggle("side-b", x > vw / 2);
+      root.classList.toggle("side-a", x <= vw / 2);
+      tamim.facing = dx < 0 ? "left" : "right";
+      ev.preventDefault();
+    });
+    function endDrag(ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      if (drag.moved) {
+        tamimState().pos = { x: Math.round(parseFloat(root.style.left) || 0),
+          y: Math.round(parseFloat(root.style.top) || 0) };
+        tamim.draggedAt = Date.now();
+        save(); sound("pop"); renderTamim();
+      }
+      drag = null;
+    }
+    root.addEventListener("pointerup", endDrag);
+    root.addEventListener("pointercancel", endDrag);
+    window.addEventListener("resize", function () { renderTamim(); });
+  }
   function startTamim() {
     if (tamim.started) return;
     tamim.started = true;
@@ -3141,6 +3220,7 @@
       else if (synth) synth.onvoiceschanged = refreshVoices;
     } catch (e) { /* voice list refresh is best-effort */ }
     renderTamim();
+    initTamimDrag();
     if (!tamimReducedMotion()) {
       setTimeout(tamimWalk, 14000);
       setInterval(tamimWalk, 20000);
@@ -3649,6 +3729,7 @@
         stopAnthemAudio(); stopTools(); toolMsg = null; toolId = null;
         view = "tools"; sound("click"); render(); break;
       case "tamim-tap":
+        if (tamim.draggedAt && Date.now() - tamim.draggedAt < 350) break;
         if (voice.speaking) {
           stopSpeech(); tamim.menu = false; renderTamim(); break;
         }

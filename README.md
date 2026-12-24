@@ -40,6 +40,11 @@ Address: Hassani Abdelkrim Municipality, El Oued Province, Algeria
 **Direct play link: https://academyagriskills-cmd.github.io/Tamim_Game/**
 
 Open the link on your phone and play right away, or install the game as
+
+> 🎨 **تصميم محدّث (ديسمبر 2026):** واجهة أغنى قريبة من نسخة الـ Space — بطاقات ثلاثية الأبعاد، شريط تنقّل عائم، عقد مسار متوهّجة، وتميم أكبر بتفاصيل أكثر يمكن **سحبه بالإصبع** إلى أي مكان ويُحفظ موضعه. المحادثة الذكية مع تميم تبقى في نسخة الـ Space لأنها تحتاج خادماً.
+>
+> 🎨 **Refreshed design (Dec 2026):** a richer interface closer to the Space version — chunky 3D cards, floating navigation, glowing path nodes, and a bigger, more detailed Tamim you can **drag by finger** anywhere (his position is saved). Tamim's AI chat stays in the Space version, as it needs a server.
+
 an app on your home screen to play **offline**:
 
 - **Android (Chrome):** open the link, then tap "📲 Install the game on

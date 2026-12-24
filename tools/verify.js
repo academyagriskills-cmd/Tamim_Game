@@ -715,7 +715,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v2")) fail("pwa: sw.js cache name must be tamim-game-v2");
+if (!swSrc.includes("tamim-game-v3")) fail("pwa: sw.js cache name must be tamim-game-v3");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -745,7 +745,13 @@ if (!indexSrc.includes("serviceWorker")) fail("pwa: index.html missing SW regist
   });
 if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
   fail("pwa: README missing play/install link");
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v2 covers ` +
+["initTamimDrag", "pointerdown", "pointermove", "pointerup",
+ "setPointerCapture", "tamimState().pos", "data-letter", "hero-tamim"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle))
+      fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
+  });
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v3 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
