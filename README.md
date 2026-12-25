@@ -63,6 +63,21 @@ internet connection — no reinstalling and no lost progress.
   الكشاف المتقدم والمتقدمات، الجوالة والجوالات، القادة والقائدات.
   **5 scout sections** chosen at the start: Cubs, Scouts & Guides, Advanced
   Scouts, Rovers, and Leaders.
+- **🎓 طريق الترقية / Promotion Path**: تبدأ في مرحلتك المختارة، والمرحلة
+  التالية مقفلة حتى تكمل متطلبات مرحلتك (10 دروس، نقاط XP، شارات نشاطات،
+  طوابع ولايات، أناشيد محفوظة — بمقادير تكبر مع كل مرحلة) وتجتاز
+  **امتحان الترقية** (10 أسئلة، النجاح بـ7 على الأقل، دون خسارة قلوب).
+  النجاح يفتح المرحلة التالية مع حفل ترقية ولقب جديد (شبل ← كشاف ← كشاف
+  متقدم ← جوال ← قائد) و+100 جوهرة وشهادة ترقية قابلة للتحميل. من لعب
+  مرحلة من قبل يحتفظ بالوصول إليها دائماً.
+  **Promotion Path**: you start in your chosen section; the next section
+  stays locked until you complete your section's requirements (10 lessons,
+  XP, activity badges, wilaya stamps, memorized anthems — scaled per
+  section) and pass the **promotion exam** (10 questions, pass at 7+, no
+  hearts lost). Passing unlocks the next section with a ceremony, a new
+  rank title (Cub → Scout → Advanced Scout → Rover → Leader), +100 gems
+  and a downloadable promotion certificate. Anyone who already played a
+  section keeps access to it.
 - **350 سؤالًا بالعربية و350 بالإنجليزية** (70 لكل مرحلة: 7 وحدات × 10 أسئلة،
   كل وحدة درسان)، مع صندوقي كنز وتحدٍّ أخير مؤقّت في كل مسار.
   **350 questions in Arabic and the same 350 in English** (70 per section:

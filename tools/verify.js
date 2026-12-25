@@ -715,7 +715,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v5")) fail("pwa: sw.js cache name must be tamim-game-v5");
+if (!swSrc.includes("tamim-game-v6")) fail("pwa: sw.js cache name must be tamim-game-v6");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -751,7 +751,7 @@ if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
     if (!appSrc.includes(needle))
       fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
   });
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v5 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v6 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 
@@ -814,6 +814,44 @@ if (!(i18nAll.en.authCreate || "").includes("Create scout account"))
 });
 console.log("auth: firebase config placeholder, auth.js SDK/sync/merge, " +
   "firestore.rules, guest fallback ar+en, README setup ok");
+
+
+/* ---- promotion path «طريق الترقية» ---- */
+["PROMO_REQS", "highestUnlocked", "sectionUnlocked", "promoChecklist",
+ "promotionCardHtml", "startPromotionExam", "finishPromotionExam",
+ "renderPromoCeremony", 'kind: "promotion"', "promo-exam", "promo-go-next",
+ "promo-cert", "promotedFrom", "hasProgress"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle)) fail(`promo: app.js missing ${needle}`);
+  });
+[["cubs", 300, 3, 3, 2], ["scouts", 500, 5, 5, 3],
+ ["advanced", 700, 8, 8, 4], ["rovers", 900, 10, 10, 6]].forEach((r) => {
+  const re = new RegExp(r[0] + ":\\s+\\{ lessons: 10, xp: " + r[1] +
+    ", badges: " + r[2] + ",\\s+stamps: " + r[3] + ",\\s+anthems: " + r[4] + " \\}");
+  if (!re.test(appSrc)) fail(`promo: requirements for ${r[0]} not as spec`);
+});
+if (!appSrc.includes("score >= 7")) fail("promo: exam pass mark must be 7/10");
+if (!appSrc.includes("p.gems += 100")) fail("promo: +100 gems reward missing");
+["ar", "en"].forEach((lng) => {
+  ["promoTitle", "promoSub", "promoExam", "promoExamStart", "promoPassed",
+   "promoFailed", "promoCeremony", "promoCert", "promoLeaderMastery",
+   "promoLockedSection", "promoReqLessons", "promoReqXp", "promoReqBadges",
+   "promoReqStamps", "promoReqAnthems", "promoRankCubs", "promoRankScouts",
+   "promoRankAdvanced", "promoRankRovers", "promoRankLeaders"]
+    .forEach((key) => {
+      if (!String((i18nAll[lng] || {})[key] || "").trim())
+        fail(`promo: i18n ${lng} missing ${key}`);
+    });
+});
+if (!(i18nAll.ar.promoTitle || "").includes("طريق الترقية"))
+  fail("promo: ar promoTitle must be «طريق الترقية»");
+if (!(i18nAll.en.promoTitle || "").includes("Promotion Path"))
+  fail("promo: en promoTitle must be 'Promotion Path'");
+["طريق الترقية", "Promotion Path", "امتحان الترقية"].forEach((needle) => {
+  if (!readmeSrc.includes(needle)) fail(`promo: README missing ${needle}`);
+});
+console.log("promo: ladder reqs scaled, exam 10q pass>=7, ceremony, " +
+  "grandfathering, ar+en strings, README ok");
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

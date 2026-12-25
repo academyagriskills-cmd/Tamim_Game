@@ -75,6 +75,196 @@
     regenHearts(p);
     return p;
   }
+
+  /* ---------------- promotion path «طريق الترقية» ----------------
+     Ladder cubs→scouts→advanced→rovers→leaders. A scout starts in the
+     section they first choose; sections above the highest unlocked one
+     stay locked until the promotion checklist + exam are passed.
+     Grandfathering: any section with existing progress (or the current
+     section of an existing save) is always unlocked — nobody who
+     already played a section is ever locked out of it. */
+  var PROMO_REQS = {
+    cubs:     { lessons: 10, xp: 300, badges: 3,  stamps: 3,  anthems: 2 },
+    scouts:   { lessons: 10, xp: 500, badges: 5,  stamps: 5,  anthems: 3 },
+    advanced: { lessons: 10, xp: 700, badges: 8,  stamps: 8,  anthems: 4 },
+    rovers:   { lessons: 10, xp: 900, badges: 10, stamps: 10, anthems: 6 }
+  };
+  var PROMO_RANK_KEYS = { cubs: "promoRankCubs", scouts: "promoRankScouts",
+    advanced: "promoRankAdvanced", rovers: "promoRankRovers",
+    leaders: "promoRankLeaders" };
+  function promoState() {
+    if (!state.promotion || typeof state.promotion !== "object")
+      state.promotion = { highest: -1, history: {} };
+    if (typeof state.promotion.highest !== "number") state.promotion.highest = -1;
+    if (!state.promotion.history || typeof state.promotion.history !== "object")
+      state.promotion.history = {};
+    return state.promotion;
+  }
+  function sectionIndex(id) {
+    for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].id === id) return i;
+    return -1;
+  }
+  function hasProgress(p) {
+    if (!p || typeof p !== "object") return false;
+    if ((p.xp || 0) > 0 || p.finalDone || (p.dailyCount || 0) > 0) return true;
+    var maps = ["completed", "activities", "wilayas", "anthems"];
+    for (var i = 0; i < maps.length; i++) {
+      var m = p[maps[i]];
+      if (m && typeof m === "object" && Object.keys(m).some(function (k) { return !!m[k]; }))
+        return true;
+    }
+    return false;
+  }
+  /* Highest ladder index the scout may enter; -1 before first choice. */
+  function highestUnlocked() {
+    var hi = promoState().highest;
+    var cur = sectionIndex(state.sectionId);
+    if (cur > hi) hi = cur; // existing save's current section stays open
+    SECTIONS.forEach(function (s, i) {
+      if (i > hi && hasProgress(state.sections[s.id])) hi = i;
+    });
+    return hi;
+  }
+  function sectionUnlocked(id) {
+    var hi = highestUnlocked();
+    return hi < 0 || sectionIndex(id) <= hi;
+  }
+  function promoRankName(id) { return t(PROMO_RANK_KEYS[id] || "promoRankScouts"); }
+  function promoChecklist(s, p) {
+    var req = PROMO_REQS[s.id];
+    if (!req) return null;
+    var rows = [
+      { key: "promoReqLessons", icon: "📚", have: Object.keys(p.completed || {}).length, need: req.lessons },
+      { key: "promoReqXp", icon: "⭐", have: p.xp || 0, need: req.xp },
+      { key: "promoReqBadges", icon: "🎖️", have: badgesEarnedCount(p), need: req.badges },
+      { key: "promoReqStamps", icon: "🇩🇿", have: stampCount(p), need: req.stamps },
+      { key: "promoReqAnthems", icon: "🎵",
+        have: ANTHEMS.filter(function (song) { return !!(p.anthems || {})[song.id]; }).length,
+        need: req.anthems }
+    ];
+    rows.forEach(function (r) { r.done = r.have >= r.need; });
+    return { rows: rows, ready: rows.every(function (r) { return r.done; }) };
+  }
+  function promotionCardHtml() {
+    var s = section(), p = prog();
+    if (!s) return "";
+    var idx = sectionIndex(s.id);
+    var next = SECTIONS[idx + 1] || null;
+    var html = '<div class="card promo-card"><h3>🎓 ' + esc(t("promoTitle")) + '</h3>' +
+      '<p class="muted">' + esc(t("promoSub")) + '</p><div class="promo-ladder">';
+    SECTIONS.forEach(function (sec, i) {
+      var cls = i === idx ? " current" : sectionUnlocked(sec.id) ? " open" : " locked";
+      html += '<span class="promo-rung' + cls + '" title="' + esc(L(sec.name)) + '">' +
+        '<span class="promo-rung-ico">' + (sectionUnlocked(sec.id) ? sec.icon : "🔒") + '</span>' +
+        '<small>' + esc(promoRankName(sec.id)) + '</small></span>' +
+        (i < SECTIONS.length - 1 ? '<span class="promo-arrow">' +
+          (lang() === "ar" ? "←" : "→") + '</span>' : '');
+    });
+    html += '</div>';
+    if (!next) {
+      html += '<p class="promo-mastery">🌟 ' + esc(t("promoLeaderMastery")) + '</p></div>';
+      return html;
+    }
+    html += '<p><b>' + esc(t("promoNext")) + ':</b> ' + next.icon + ' ' +
+      esc(L(next.name)) + ' (' + esc(promoRankName(next.id)) + ')</p>';
+    if (sectionUnlocked(next.id)) {
+      html += '<p class="muted">' + esc(t("promoAlreadyUnlocked")) + '</p>' +
+        '<button class="btn" data-action="promo-go-next">' +
+        esc(t("promoGoNext").replace("{section}", L(next.name))) + '</button></div>';
+      return html;
+    }
+    var check = promoChecklist(s, p);
+    html += '<div class="promo-checklist">';
+    check.rows.forEach(function (r) {
+      var pct = Math.min(100, Math.round(r.have / r.need * 100));
+      html += '<div class="promo-req' + (r.done ? " done" : "") + '">' +
+        '<span class="promo-req-ico">' + (r.done ? "✅" : r.icon) + '</span>' +
+        '<span class="promo-req-txt">' +
+        esc(t(r.key).replace("{n}", r.need)) +
+        '<span class="promo-bar"><i style="width:' + pct + '%"></i></span></span>' +
+        '<b>' + Math.min(r.have, r.need) + '/' + r.need + '</b></div>';
+    });
+    html += '</div><p class="muted"><b>' + esc(t("promoExam")) + ':</b> ' +
+      esc(t("promoExamSub")) + '</p>' +
+      '<button class="btn" data-action="promo-exam"' + (check.ready ? "" : " disabled") + '>' +
+      esc(t("promoExamStart")) + '</button>' +
+      (check.ready ? "" : '<p class="muted center">' + esc(t("promoExamLocked")) + '</p>') +
+      '</div>';
+    return html;
+  }
+  function startPromotionExam() {
+    var s = section(), p = prog();
+    var idx = sectionIndex(s.id), next = SECTIONS[idx + 1];
+    if (!next || sectionUnlocked(next.id)) return;
+    var check = promoChecklist(s, p);
+    if (!check || !check.ready) return;
+    /* 10 questions mixed across all units of the current section. */
+    var unitOrder = shuffle(s.units.map(function (_, u) { return u; }));
+    var queue = [];
+    unitOrder.forEach(function (u, i) {
+      var picks = shuffle(s.units[u].questions.map(function (_, q) { return q; }))
+        .slice(0, i < 3 ? 2 : 1);
+      picks.forEach(function (q) { queue.push({ u: u, q: q, retry: false }); });
+    });
+    lesson = { kind: "promotion", queue: shuffle(queue).slice(0, 10), idx: 0,
+      selected: -1, checked: false, correctFirst: 0, total: 10, answered: 0,
+      fromSection: s.id, toSection: next.id };
+    view = "lesson"; sound("click"); render();
+  }
+  var promoCeremony = null; // {from, to, score} after a passed exam
+  function finishPromotionExam() {
+    var p = prog();
+    var score = lesson.correctFirst;
+    var from = lesson.fromSection, to = lesson.toSection;
+    var passed = score >= 7;
+    touchStreak(p);
+    if (passed) {
+      var ps = promoState();
+      var firstTime = !ps.history[from];
+      ps.history[from] = { to: to, score: score,
+        at: window.LEAGUE.dateKey(new Date()) };
+      ps.highest = Math.max(ps.highest, sectionIndex(to));
+      if (firstTime) p.gems += 100;
+      var scoutName = p.scoutName || "";
+      state.sectionId = to;
+      var np = prog(); // creates the new section's progress
+      if (scoutName && !np.scoutName) np.scoutName = scoutName;
+      np.promotedFrom = from; // survives cloud sync inside sections
+      promoCeremony = { from: from, to: to, score: score, gems: firstTime ? 100 : 0 };
+      lesson = null; view = "promo-ceremony";
+      save(); // also syncs account section field when signed in
+      sound("complete"); render();
+    } else {
+      celebrate = { title: t("promoFailed"), xp: 0, gems: 0,
+        accuracy: Math.round(score / 10 * 100), streak: p.streak,
+        hearts: p.hearts, showReview: false, promoRetry: true,
+        promoScore: score };
+      lesson = null; view = "celebrate"; save(); render();
+    }
+  }
+  function renderPromoCeremony() {
+    var c = promoCeremony || { from: "cubs", to: state.sectionId, score: 10, gems: 100 };
+    var next = SECTIONS[sectionIndex(c.to)] || section();
+    var html = '<div class="main"><div class="celebrate promo-ceremony">' +
+      '<div class="promo-ceremony-tamim">' + tamimCharHtml() + '</div>' +
+      '<div class="big">🎓</div><h2>' + esc(t("promoCeremony")) + '</h2>' +
+      '<p>' + esc(t("promoPassed")) + '</p>' +
+      '<p class="muted">' + esc(t("promoScore")) + ': ' + c.score + '/10</p>' +
+      '<div class="promo-rank-banner">' + (next ? next.icon : "⚜️") + ' ' +
+      esc(t("promoNowRank")) + ' <b>' + esc(promoRankName(c.to)) + '</b></div>' +
+      '<p>' + esc(t("promoWelcomeSection").replace("{section}",
+        next ? L(next.name) : "")) + '</p>' +
+      (c.gems ? '<div class="stat-grid"><div class="stat-box"><div class="v">💎 +' +
+        c.gems + '</div><div class="l">' + esc(t("promoGemsReward")) +
+        '</div></div></div>' : '') +
+      '<div class="row-btns">' +
+      '<button class="btn" data-action="promo-go-section">' +
+      esc(t("promoGoSection")) + '</button>' +
+      '<button class="btn secondary" data-action="promo-cert" data-id="promo-' +
+      c.from + '">🎓 ' + esc(t("promoCert")) + '</button>' +
+      '</div></div></div>';
+    return html;
+  }
   /* Fill league/daily fields for progress saved before they existed, and
      roll the weekly league over when a new Monday-start week begins.
      Total XP is never touched; existing players start weekly XP at 0. */
@@ -329,10 +519,18 @@
       (window.TAMIM_AUTH ? window.TAMIM_AUTH.bannerHtml() : "") +
       '<h2 class="center">' + esc(t("chooseSection")) + '</h2>' +
       '<p class="muted center">' + esc(t("chooseSectionSub")) + '</p>';
-    SECTIONS.forEach(function (s) {
-      html += '<button class="section-card" data-action="choose-section" data-id="' + s.id + '">' +
-        '<span class="ico">' + s.icon + '</span><span><span class="name">' + esc(L(s.name)) + '</span><br>' +
-        '<span class="ages">' + esc(L(s.ages)) + '</span></span><span class="chev">' + (lang() === "ar" ? "‹" : "›") + '</span></button>';
+    SECTIONS.forEach(function (s, i) {
+      var locked = !sectionUnlocked(s.id);
+      var prev = SECTIONS[i - 1];
+      html += '<button class="section-card' + (locked ? " locked" : "") +
+        (s.id === state.sectionId ? " current" : "") +
+        '" data-action="choose-section" data-id="' + s.id + '">' +
+        '<span class="ico">' + (locked ? "🔒" : s.icon) + '</span><span><span class="name">' +
+        esc(L(s.name)) + (s.id === state.sectionId ? " ✓" : "") + '</span><br>' +
+        '<span class="ages">' + esc(locked && prev
+          ? t("promoUnlockHint").replace("{section}", L(prev.name))
+          : L(s.ages)) + '</span></span><span class="chev">' +
+        (locked ? "🔒" : (lang() === "ar" ? "‹" : "›")) + '</span></button>';
     });
     return html + aboutCardHtml() + '</div>';
   }
@@ -371,6 +569,7 @@
       doneCount + '/' + lessonCount(s) + ' · ⭐ ' + p.xp + '</small></span>' +
       '<span class="path-hero-ring">' + Math.round(doneCount / lessonCount(s) * 100) + '%</span></div>';
     html += dailyCard();
+    html += promotionCardHtml();
     html += installBannerHtml(false);
     if (p.mistakes.length > 0) {
       html += '<button class="banner" data-action="banner-review"><span class="ico">❤️</span><span>' +
@@ -526,7 +725,8 @@
     var item = lesson.queue[lesson.idx];
     var q = questionAt(s, item.u, item.q);
     var pct = Math.round((lesson.idx / lesson.queue.length) * 100);
-    var title = lesson.kind === "review" ? t("reviewTitle")
+    var title = lesson.kind === "promotion" ? t("promoExamTitle")
+      : lesson.kind === "review" ? t("reviewTitle")
       : lesson.kind === "final" ? t("final")
       : lesson.kind === "daily" ? "🌅 " + t("dailyChallenge") + (lesson.practice ? " · " + t("practiceDaily") : "")
       : L(s.units[item.u].title);
@@ -534,7 +734,9 @@
       '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
       (lesson.kind === "final"
         ? '<span class="timer' + (lesson.timeLeft <= 10 ? " low" : "") + '" id="timer">⏱️ ' + lesson.timeLeft + ' ' + esc(t("seconds")) + '</span>'
-        : '<span class="stat">❤️ ' + p.hearts + '</span>') +
+        : lesson.kind === "promotion"
+          ? '<span class="stat">🎓 ' + (lesson.idx + 1) + '/' + lesson.total + '</span>'
+          : '<span class="stat">❤️ ' + p.hearts + '</span>') +
       '</div><div class="main">';
     html += '<p class="muted" style="font-weight:700">' + esc(title) +
       (lesson.kind === "review" ? ' — ' + esc(t("reviewSub")) : '') + '</p>';
@@ -591,7 +793,7 @@
       }
     } else {
       sound("wrong");
-      if (lesson.kind !== "review" && !item.retry) {
+      if (lesson.kind !== "review" && lesson.kind !== "promotion" && !item.retry) {
         if (lesson.kind !== "daily") loseHeart(p); // daily challenge costs no hearts
         var exists = p.mistakes.some(function (m) { return m.u === item.u && m.q === item.q; });
         if (!exists) p.mistakes.push({ u: item.u, q: item.q });
@@ -609,6 +811,7 @@
   }
   function finishLesson(timeUp) {
     stopTimer();
+    if (lesson && lesson.kind === "promotion") { finishPromotionExam(); return; }
     var p = prog();
     var accuracy = lesson.total ? Math.round((lesson.correctFirst / lesson.total) * 100) : 0;
     var xpGain = 0, gemGain = 0, title = t("lessonComplete");
@@ -655,7 +858,12 @@
       '<div class="stat-box"><div class="v">💎 +' + c.gems + '</div><div class="l">' + esc(t("gems")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🎯 ' + c.accuracy + '%</div><div class="l">' + esc(t("accuracy")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🔥 ' + c.streak + '</div><div class="l">' + esc(t("streak")) + '</div></div>' +
-      '</div><div class="row-btns">' +
+      '</div>' +
+      (c.promoRetry ? '<p class="muted">' + esc(t("promoScore")) + ': ' +
+        c.promoScore + '/10</p>' : '') +
+      '<div class="row-btns">' +
+      (c.promoRetry ? '<button class="btn" data-action="promo-exam">🎓 ' +
+        esc(t("promoRetry")) + '</button>' : '') +
       (c.showReview ? '<button class="btn" data-action="celebrate-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' : '') +
       '<button class="btn' + (c.showReview ? " secondary" : "") + '" data-action="celebrate-path">' + esc(t("continueBtn")) + '</button>' +
       '</div></div></div>';
@@ -849,7 +1057,8 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + (window.TAMIM_AUTH ? window.TAMIM_AUTH.cardHtml() : "") +
+      '</div>' + promotionCardHtml() +
+      (window.TAMIM_AUTH ? window.TAMIM_AUTH.cardHtml() : "") +
       voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
       '<button class="btn secondary" data-action="change-section">🔄 ' + esc(t("changeSection")) + '</button>' +
@@ -2063,7 +2272,21 @@
   function certDefs(p) {
     var s = section();
     var lessons = Object.keys(p.completed).length;
-    return [
+    var promoCerts = [];
+    var hist = promoState().history;
+    SECTIONS.forEach(function (sec, i) {
+      var to = SECTIONS[i + 1];
+      if (!to) return;
+      var earned = !!hist[sec.id] ||
+        (state.sections[to.id] && state.sections[to.id].promotedFrom === sec.id);
+      if (earned) promoCerts.push({ id: "promo-" + sec.id, icon: "🎓",
+        name: { ar: t("promoCert") + " — " + promoRankName(to.id),
+          en: "Promotion Certificate — " + promoRankName(to.id) },
+        req: { ar: t("promoCertReq").replace("{section}", L(to.name)),
+          en: "Promotion to the " + L(to.name) + " section" },
+        got: true });
+    });
+    return promoCerts.concat([
       { id: "path", icon: "🗺️",
         name: { ar: "شهادة إكمال المسار", en: "Path Completion Certificate" },
         req: { ar: "أنهِ كل دروس مرحلتك", en: "Finish every lesson in your section" },
@@ -2112,7 +2335,7 @@
         name: { ar: "شهادة بطل التحدي اليومي", en: "Daily Challenge Certificate" },
         req: { ar: "أنهِ 14 تحدياً يومياً", en: "Finish 14 daily challenges" },
         got: (p.dailyCount || 0) >= 14 }
-    ];
+    ]);
   }
   function decorativeCodeHtml(seedText) {
     var rand = window.LEAGUE.seededRandom(window.LEAGUE.hashSeed("card|" + seedText));
@@ -3278,6 +3501,7 @@
     else if (view === "lesson") app.innerHTML = renderLesson();
     else if (view === "activity") app.innerHTML = renderActivity();
     else if (view === "celebrate") app.innerHTML = renderCelebrate();
+    else if (view === "promo-ceremony") app.innerHTML = renderPromoCeremony();
     else if (view === "anthems") app.innerHTML = renderAnthems();
     else if (view === "anthem") app.innerHTML = renderAnthem();
     else if (view === "map") app.innerHTML = renderMap();
@@ -3316,9 +3540,32 @@
         voiceMsg = null; voice.autoKey = null;
         state.lang = lang() === "ar" ? "en" : "ar";
         state.langToggled = true; save(); sound("click"); render(); break;
-      case "choose-section":
-        state.sectionId = el.getAttribute("data-id"); prog(); save();
+      case "choose-section": {
+        var chosenId = el.getAttribute("data-id");
+        if (!sectionUnlocked(chosenId)) {
+          sound("wrong");
+          toastModal("🔒 " + t("promoTitle"), t("promoLockedSection"));
+          break;
+        }
+        if (highestUnlocked() < 0)
+          promoState().highest = sectionIndex(chosenId); // starting section
+        state.sectionId = chosenId; prog(); save();
         view = "path"; sound("click"); render(); break;
+      }
+      case "promo-exam": startPromotionExam(); break;
+      case "promo-go-next": {
+        var nx = SECTIONS[sectionIndex(state.sectionId) + 1];
+        if (nx && sectionUnlocked(nx.id)) {
+          state.sectionId = nx.id; prog(); save();
+          view = "path"; sound("click"); render();
+        }
+        break;
+      }
+      case "promo-go-section":
+        promoCeremony = null; view = "path"; sound("click"); render(); break;
+      case "promo-cert":
+        certId = el.getAttribute("data-id"); certMsg = null;
+        view = "cert"; sound("click"); render(); break;
       case "nav":
         stopAnthemAudio(); stopTools();
         view = el.getAttribute("data-view"); sound("click"); render(); break;

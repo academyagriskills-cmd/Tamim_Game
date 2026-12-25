@@ -957,3 +957,26 @@ button.stat:active{transform:translateY(2px);box-shadow:none}
 .auth-sync{font-size:14px}
 .auth-patrol h3{margin-top:0}
 select.search-input{appearance:none;-webkit-appearance:none}
+
+/* ---- promotion path «طريق الترقية» ---- */
+.promo-card{border-color:#f59e0b;background:linear-gradient(160deg,#fffbeb,#fff)}
+.promo-ladder{display:flex;align-items:center;justify-content:space-between;gap:2px;margin:12px 0}
+.promo-rung{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.promo-rung-ico{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;background:#e5e7eb;border:3px solid #d1d5db}
+.promo-rung.open .promo-rung-ico{background:#dcfce7;border-color:#16a34a}
+.promo-rung.current .promo-rung-ico{background:#fef3c7;border-color:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.25)}
+.promo-rung.locked{opacity:.55}
+.promo-rung small{font-size:11px;font-weight:700;text-align:center}
+.promo-arrow{color:#9ca3af;font-weight:800}
+.promo-checklist{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.promo-req{display:flex;align-items:center;gap:10px}
+.promo-req-ico{font-size:20px;flex:none}
+.promo-req-txt{flex:1;font-size:14px;font-weight:600}
+.promo-bar{display:block;height:9px;border-radius:99px;background:#e5e7eb;margin-top:5px;overflow:hidden}
+.promo-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#16a34a,#22c55e)}
+.promo-req.done .promo-bar i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.promo-mastery{font-weight:800;color:#b45309}
+.promo-rank-banner{font-size:22px;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:18px;padding:14px;margin:14px 0;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.promo-ceremony-tamim{display:flex;justify-content:center}
+.section-card.locked{opacity:.65}
+.section-card.current{border-color:#f59e0b}
