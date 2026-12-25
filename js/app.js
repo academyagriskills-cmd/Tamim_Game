@@ -52,6 +52,8 @@
   var state = loadState();
   function save() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    /* Scout accounts: debounced cloud sync when signed in (no-op guest). */
+    if (window.TAMIM_AUTH) window.TAMIM_AUTH.onProgressSaved();
   }
   function lang() { return state.lang === "en" ? "en" : "ar"; }
   function t(key) { return (window.I18N[lang()] || {})[key] || key; }
@@ -324,6 +326,7 @@
       tamimCharHtml() + '</div><div class="hero-mascot">' + mascot(74) + '</div>' +
       '<h1>' + esc(t("appName")) + '</h1><p class="tagline">' + esc(t("tagline")) + '</p>' +
       '<button class="lang-toggle" data-action="lang">🌐 ' + esc(t("langBtn")) + '</button></div>' +
+      (window.TAMIM_AUTH ? window.TAMIM_AUTH.bannerHtml() : "") +
       '<h2 class="center">' + esc(t("chooseSection")) + '</h2>' +
       '<p class="muted center">' + esc(t("chooseSectionSub")) + '</p>';
     SECTIONS.forEach(function (s) {
@@ -663,8 +666,15 @@
   function renderLeague() {
     var p = prog();
     var LG = window.LEAGUE;
-    var rows = leagueStandings(p, p.weekKey, LG.dayIndexFor(new Date()));
-    var me = rows.filter(function (r) { return r.me; })[0];
+    /* Signed in + online: real registered scouts in this section.
+       Otherwise the simulated on-device league, labelled as such. */
+    var realRows = window.TAMIM_AUTH ? window.TAMIM_AUTH.realLeagueRows() : null;
+    var isReal = !!(realRows && realRows.length);
+    var rows = isReal ? realRows.map(function (r) {
+      return { id: r.uid, name: r.name, avatar: "⚜️", me: r.me,
+        xp: r.xp, rank: r.rank };
+    }) : leagueStandings(p, p.weekKey, LG.dayIndexFor(new Date()));
+    var me = rows.filter(function (r) { return r.me; })[0] || rows[0];
     if (me.rank === 1 && p.weeklyXp > 0 && !p.leagueFirst) { p.leagueFirst = true; save(); }
     var left = weekTimeLeft();
     var tiers = [
@@ -674,7 +684,9 @@
     var tier = tiers[Math.max(0, Math.min(2, p.tier || 0))];
     var medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
     var html = topbar() + '<div class="main"><h2>🏆 ' + esc(t("leagueTitle")) + '</h2>' +
-      '<p class="muted">' + esc(t("leagueSub")) + '</p>' +
+      '<p class="muted">' + esc(isReal ? t("leagueReal")
+        : (window.TAMIM_AUTH && window.TAMIM_AUTH.isSignedIn()
+            ? t("leagueLoadingReal") : t("leagueSimulated"))) + '</p>' +
       '<div class="league-meta"><span class="league-chip">' + tier.icon + ' ' + esc(t("leagueTier")) + ' ' + esc(tier.name) + '</span>' +
       '<span class="league-chip">⏳ ' + esc(t("weekEndsIn")) + ' ' + left.days + ' ' + esc(t("daysWord")) +
       ' ' + left.hours + ' ' + esc(t("hoursWord")) + '</span>' +
@@ -682,19 +694,24 @@
       '</div>' + dailyCard() +
       '<div class="league-summary"><span>' + esc(t("yourRank")) + ': <b>#' + me.rank + '</b> · ⭐ ' +
       p.weeklyXp + ' ' + esc(t("weeklyXp")) + '</span><span class="muted">' +
-      (me.rank === 1 ? esc(t("rankOne"))
+      (me.rank === 1 || !rows[me.rank - 2] ? esc(t("rankOne"))
         : esc(t("xpToOvertake")
             .replace("{n}", String(rows[me.rank - 2].xp - p.weeklyXp + 1))
-            .replace("{name}", L(rows[me.rank - 2].name)))) +
+            .replace("{name}", typeof rows[me.rank - 2].name === "string"
+              ? rows[me.rank - 2].name : L(rows[me.rank - 2].name)))) +
       '</span></div><div class="league-list">';
     rows.forEach(function (row) {
       if (row.rank === 1) html += '<div class="zone-label up">' + esc(t("promotionZone")) + '</div>';
-      if (row.rank === 8) html += '<div class="zone-label down">' + esc(t("demotionZone")) + '</div>';
-      var zone = row.rank <= 3 ? " zone-up" : row.rank >= 8 ? " zone-down" : "";
+      if (!isReal && row.rank === 8) html += '<div class="zone-label down">' + esc(t("demotionZone")) + '</div>';
+      var zone = row.rank <= 3 ? " zone-up"
+        : (!isReal && row.rank >= 8 ? " zone-down" : "");
       html += '<div class="league-row' + zone + (row.me ? " me" : "") + '">' +
         '<span class="league-rank">' + (medals[row.rank] || row.rank) + '</span>' +
         '<span class="league-avatar">' + row.avatar + '</span>' +
-        '<span class="league-name">' + esc(row.me ? t("you") : L(row.name)) + '</span>' +
+        '<span class="league-name">' + esc(row.me
+          ? (isReal && typeof row.name === "string" && row.name
+              ? row.name + " (" + t("you") + ")" : t("you"))
+          : (typeof row.name === "string" ? row.name : L(row.name))) + '</span>' +
         '<span class="league-xp">⭐ ' + row.xp + '</span></div>';
     });
     return html + '</div></div>' + bottomNav();
@@ -832,7 +849,8 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
+      '</div>' + (window.TAMIM_AUTH ? window.TAMIM_AUTH.cardHtml() : "") +
+      voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
       '<button class="btn secondary" data-action="change-section">🔄 ' + esc(t("changeSection")) + '</button>' +
       '<button class="btn secondary" data-action="sound-toggle">' + esc(state.sound ? t("soundOn") : t("soundOff")) + '</button>' +
@@ -1903,8 +1921,16 @@
     return patrolMissionsForWeek(p.weekKey)
       .filter(function (m) { return !!claims[m.id]; }).length;
   }
+  /* Signed in + online: real patrol members (same join code on their
+     accounts) and their summed weekly XP; null for guests/offline. */
+  function realPatrolInfo(p) {
+    if (!window.TAMIM_AUTH || !p.patrol) return null;
+    return window.TAMIM_AUTH.realPatrol(patrolCodeFor(p.patrol));
+  }
   function patrolScore(p) {
-    return (p.weeklyXp || 0) * 4 + patrolClaimedCount(p) * 50;
+    var real = realPatrolInfo(p);
+    var weekly = real ? real.totalWeeklyXp : (p.weeklyXp || 0);
+    return weekly * 4 + patrolClaimedCount(p) * 50;
   }
   function rivalPatrolScore(rivalId, weekKey, dayIndex) {
     var LG = window.LEAGUE;
@@ -1977,6 +2003,16 @@
         esc(patrolCodeFor(p.patrol)) + '</code>' +
         '<button class="btn secondary small" data-action="patrol-copy">' +
         esc(t("patrolCopyCode")) + '</button></div></div>' +
+        (function () {
+          var real = realPatrolInfo(p);
+          if (!real) return "";
+          return '<div class="card auth-patrol"><h3>☁️ ' +
+            esc(t("patrolRealMembers")) + ' (' + real.members + ')</h3>' +
+            '<p class="muted">' + esc(real.names.join(" · ")) + '</p>' +
+            '<p><b>' + esc(t("patrolRealTotal")) + ': ⭐ ' +
+            real.totalWeeklyXp + '</b></p>' +
+            '<p class="muted">' + esc(t("patrolRealNote")) + '</p></div>';
+        })() +
         '<h3 style="margin-top:20px">🎯 ' + esc(t("patrolMissionsTitle")) + '</h3>' +
         '<p class="muted">' + esc(t("patrolMissionsSub")) + '</p>';
       var claims = (p.patrolClaims || {})[p.weekKey] || {};
@@ -3269,6 +3305,11 @@
     if (!el) return;
     var action = el.getAttribute("data-action");
     var p = section() ? prog() : null;
+    if (action && action.indexOf("auth-") === 0 && window.TAMIM_AUTH) {
+      sound("click");
+      window.TAMIM_AUTH.handleAction(action);
+      return;
+    }
     switch (action) {
       case "lang":
         stopSpeech(); stopAnthemAudio(); stopTools();
@@ -3831,6 +3872,41 @@
       setTimeout(maybeSpeakPending, 90);
     }
   });
+
+  /* ---------------- scout accounts bridge ----------------
+     js/auth.js owns Firebase; it reaches game state only through this
+     bridge. Cloud progress replaces local only when its total XP is
+     higher (merge rule in auth.js), so local progress is never lost. */
+  if (window.TAMIM_AUTH) {
+    window.TAMIM_AUTH.init({
+      lang: lang,
+      sections: SECTIONS,
+      wilayas: WILAYAS,
+      view: function () { return view; },
+      getState: function () { return state; },
+      rerender: function () { render(true); },
+      currentPatrol: function () {
+        if (!section()) return null;
+        var p = prog();
+        return p.patrol ? { code: patrolCodeFor(p.patrol),
+          name: p.patrol.name } : null;
+      },
+      applyProgress: function (cloud, prof) {
+        if (!cloud || !cloud.sections) return;
+        state.sections = cloud.sections;
+        if (cloud.sectionId && SECTIONS.some(function (s) {
+          return s.id === cloud.sectionId;
+        })) state.sectionId = cloud.sectionId;
+        if (prof && prof.name && state.sectionId) {
+          var p = prog();
+          if (!p.scoutName) p.scoutName = prof.name;
+        }
+        if (view === "sections" && state.sectionId) view = "path";
+        save();
+        render(true);
+      }
+    });
+  }
 
   render();
   startTamim();

@@ -305,6 +305,58 @@ In the repository settings: **Settings → Pages → Build and deployment →
 Deploy from a branch**, choose the `main` branch and the `/ (root)` folder,
 then save. The game will run at the repository's GitHub Pages URL.
 
+## 👤 إعداد حسابات الكشافين / Scout accounts setup
+
+اللعبة تعمل كاملة كضيف دون أي إعداد. لتفعيل حسابات الكشافين الحقيقية
+(تسجيل بالبريد أو Google، حفظ التقدّم على الإنترنت، صدارة وطلائع حقيقية)
+اربطها بمشروع Firebase مجاني مرة واحدة:
+
+1. في [Firebase console](https://console.firebase.google.com) أنشئ مشروعاً
+   جديداً (مثلاً `tamim-game`)، ثم أضف تطبيق ويب **Web** من صفحة المشروع
+   وانسخ كائن الإعدادات `firebaseConfig`.
+2. الصق الإعدادات في `js/firebase-config.js` مكان `null`
+   (`window.TAMIM_FIREBASE_CONFIG = { apiKey: ..., projectId: ..., ... }`).
+3. من **Build → Authentication → Sign-in method** فعّل طريقتين:
+   **Email/Password** و **Google**.
+4. من **Authentication → Settings → Authorized domains** تأكد أن نطاق
+   اللعبة موجود (`academyagriskills-cmd.github.io`)، وأضفه إن لم يكن.
+5. من **Build → Firestore Database** أنشئ قاعدة بيانات (وضع الإنتاج
+   Production mode)، ثم من تبويب **Rules** الصق محتوى ملف
+   `firestore.rules` كاملاً واضغط **Publish**.
+6. ارفع التعديلات إلى GitHub وافتح اللعبة: ستظهر بطاقة «أنشئ حساب كشاف».
+   دون إعدادات أو دون إنترنت تبقى اللعبة قابلة للعب كضيف كما كانت،
+   والتقدّم المحلي لا يضيع أبداً: عند تسجيل الدخول يفوز التقدّم الأعلى
+   نقاطاً (المحلي أو المحفوظ في الحساب).
+
+The game is fully playable as a guest with no setup. To enable real scout
+accounts (email/Google sign-in, online progress sync, real leaderboard and
+patrols), connect a free Firebase project once:
+
+1. In the [Firebase console](https://console.firebase.google.com) create a
+   project (e.g. `tamim-game`), add a **Web** app, and copy the
+   `firebaseConfig` object.
+2. Paste it into `js/firebase-config.js` replacing `null`
+   (`window.TAMIM_FIREBASE_CONFIG = { apiKey: ..., projectId: ..., ... }`).
+3. Under **Build → Authentication → Sign-in method**, enable
+   **Email/Password** and **Google**.
+4. Under **Authentication → Settings → Authorized domains**, make sure the
+   game's domain is listed (`academyagriskills-cmd.github.io`); add it if
+   missing.
+5. Under **Build → Firestore Database**, create a database (Production
+   mode), then in the **Rules** tab paste the whole `firestore.rules`
+   file and **Publish**.
+6. Push to GitHub and open the game: the “Create scout account” card
+   appears. With no config or no internet the game stays guest-playable
+   exactly as before, and local progress is never lost: on sign-in the
+   higher-XP progress (local or cloud) wins.
+
+ملاحظة أمان: مفتاح `apiKey` في إعدادات الويب ليس سراً؛ الحماية تأتي من
+`firestore.rules` (كل كشاف يكتب مستنده وحده، والقراءة للمسجّلين فقط
+لأجل الصدارة).
+Security note: the web `apiKey` is not a secret; protection comes from
+`firestore.rules` (each scout writes only their own document; reads are
+signed-in-only for the leaderboard).
+
 ## بنية المشروع / Project structure
 
 ```
@@ -333,6 +385,9 @@ js/wilayas-data.js      الولايات الـ58: أسماء ومعالم وح�
 js/encyclopedia-data.js مقالات الموسوعة الكشفية / scout encyclopedia entries
 js/club-data.js         الطلائع والمهام والرتب وقائمة التجهيز والصفارة / patrols, missions, ranks, packing, whistle
 js/app.js               منطق اللعبة / game engine
+js/firebase-config.js   إعدادات Firebase لحسابات الكشافين / Firebase config for scout accounts
+js/auth.js              حسابات الكشافين والمزامنة والصدارة الحقيقية / scout accounts, sync, real league
+firestore.rules         قواعد أمان قاعدة البيانات / Firestore security rules
 tools/verify.js         سكربت التحقق من الأسئلة / question verification script
 ```
 
@@ -367,8 +422,14 @@ node tools/verify.js
 
 ## ملاحظات / Notes
 
-- اللعبة تعمل دون إنترنت ولا تستعمل أي مكتبات أو خطوط خارجية.
-  The game works offline and uses no external libraries or fonts.
-- التقدّم يُحفظ في `localStorage` في متصفح كل لاعب، فلا توجد حسابات أو خادم.
-  Progress is saved in each player's browser `localStorage`; there are no
-  accounts and no server.
+- اللعبة تعمل دون إنترنت كضيف؛ مكتبة Firebase تُحمَّل فقط عند تفعيل
+  الحسابات ووجود اتصال، ودونها لا مكتبات ولا خطوط خارجية.
+  The game works offline as a guest; the Firebase SDK loads only when
+  accounts are configured and the device is online — otherwise no
+  external libraries or fonts.
+- تقدّم الضيف يُحفظ في `localStorage` في متصفح كل لاعب. مع حساب كشاف
+  يُزامَن التقدّم إلى Firestore (`users/{uid}`) ويبقى اللعب دون إنترنت
+  ممكناً ثم يُزامَن عند عودة الاتصال.
+  Guest progress is saved in each player's browser `localStorage`. With a
+  scout account, progress syncs to Firestore (`users/{uid}`); offline
+  play still works and syncs when back online.

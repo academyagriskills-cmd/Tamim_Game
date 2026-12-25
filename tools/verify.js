@@ -715,7 +715,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v4")) fail("pwa: sw.js cache name must be tamim-game-v4");
+if (!swSrc.includes("tamim-game-v5")) fail("pwa: sw.js cache name must be tamim-game-v5");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -751,8 +751,69 @@ if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
     if (!appSrc.includes(needle))
       fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
   });
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v4 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v5 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
+
+
+/* ---- scout accounts (Firebase): files, placeholder, rules, guest ---- */
+const authSrc = fs.readFileSync(path.join(root, "js/auth.js"), "utf8");
+const fbConfigSrc = fs.readFileSync(
+  path.join(root, "js/firebase-config.js"), "utf8");
+if (!fbConfigSrc.includes("window.TAMIM_FIREBASE_CONFIG"))
+  fail("auth: firebase-config.js missing TAMIM_FIREBASE_CONFIG");
+["firebase-app-compat.js", "firebase-auth-compat.js",
+ "firebase-firestore-compat.js", "gstatic.com/firebasejs",
+ "createUserWithEmailAndPassword", "signInWithEmailAndPassword",
+ "GoogleAuthProvider", "sendPasswordResetEmail", "onAuthStateChanged",
+ "enablePersistence", "mergeDecision", "realLeagueRows", "realPatrol",
+ "orderBy(\"weeklyXp\"", "patrolCode", "visibilitychange"]
+  .forEach((needle) => {
+    if (!authSrc.includes(needle)) fail(`auth: auth.js missing ${needle}`);
+  });
+if (!fs.existsSync(path.join(root, "firestore.rules")))
+  fail("auth: firestore.rules missing at repo root");
+else {
+  const rulesSrc = fs.readFileSync(path.join(root, "firestore.rules"), "utf8");
+  ["rules_version = '2'", "match /users/{uid}", "request.auth.uid == uid",
+   "allow read: if signedIn()", "allow create, update: if isOwner(uid)"]
+    .forEach((needle) => {
+      if (!rulesSrc.includes(needle))
+        fail(`auth: firestore.rules missing ${needle}`);
+    });
+}
+["TAMIM_AUTH.init", "TAMIM_AUTH.bannerHtml", "TAMIM_AUTH.cardHtml",
+ "TAMIM_AUTH.onProgressSaved", "TAMIM_AUTH.realLeagueRows",
+ "TAMIM_AUTH.handleAction", "applyProgress"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle)) fail(`auth: app.js wiring missing ${needle}`);
+  });
+["js/firebase-config.js", "js/auth.js"].forEach((src) => {
+  if (!indexSrc.includes(src)) fail(`auth: index.html missing ${src}`);
+});
+if (indexSrc.indexOf("js/firebase-config.js") >
+    indexSrc.indexOf("js/auth.js") ||
+    indexSrc.indexOf("js/auth.js") > indexSrc.indexOf("js/app.js"))
+  fail("auth: index.html script order must be config -> auth -> app");
+["ar", "en"].forEach((lng) => {
+  ["authTitle", "authCreate", "authSignIn", "authGoogle", "authForgot",
+   "authSignOut", "authGuestNote", "authContinueGuest", "authSoon",
+   "authOffline", "authErrWrongPass", "authErrEmailUsed",
+   "leagueReal", "leagueSimulated", "patrolRealMembers"]
+    .forEach((key) => {
+      if (!String((i18nAll[lng] || {})[key] || "").trim())
+        fail(`auth: i18n ${lng} missing ${key}`);
+    });
+});
+if (!(i18nAll.ar.authCreate || "").includes("أنشئ حساب كشاف"))
+  fail("auth: ar authCreate must be «أنشئ حساب كشاف»");
+if (!(i18nAll.en.authCreate || "").includes("Create scout account"))
+  fail("auth: en authCreate must be 'Create scout account'");
+["firestore.rules", "firebase-config.js", "Authorized domains",
+ "Email/Password"].forEach((needle) => {
+  if (!readmeSrc.includes(needle)) fail(`auth: README setup missing ${needle}`);
+});
+console.log("auth: firebase config placeholder, auth.js SDK/sync/merge, " +
+  "firestore.rules, guest fallback ar+en, README setup ok");
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

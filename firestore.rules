@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// «لعبة الكشافة الجزائرية» — scout accounts security rules.
+// Paste this whole file into Firebase console → Firestore Database →
+// Rules, then Publish. See README "Scout accounts setup / إعداد حسابات
+// الكشافين" for the full console walkthrough.
+//
+// Model: one document per scout at users/{uid} holding the public
+// leaderboard profile (name, section, wilaya, patrol code, weeklyXp,
+// totalXp) plus the scout's saved progress JSON.
+//   - Any signed-in scout may READ user documents (leaderboard and
+//     patrol standings need names + weekly XP of other scouts).
+//   - A scout may CREATE/UPDATE/DELETE only their own document.
+//   - Nobody signed out can read or write anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    // Keep documents sane: bounded strings/numbers, no junk fields
+    // beyond what js/auth.js writes.
+    function validUserDoc() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'name', 'section', 'wilaya', 'patrolCode', 'patrolName',
+          'weeklyXp', 'weekKey', 'totalXp', 'progress', 'updatedAt',
+          'createdAt'
+        ])
+        && d.name is string && d.name.size() <= 60
+        && d.section is string && d.section.size() <= 40
+        && d.wilaya is string && d.wilaya.size() <= 60
+        && d.patrolCode is string && d.patrolCode.size() <= 200
+        && d.patrolName is string && d.patrolName.size() <= 60
+        && d.weeklyXp is number && d.weeklyXp >= 0 && d.weeklyXp <= 100000
+        && d.totalXp is number && d.totalXp >= 0 && d.totalXp <= 10000000
+        && d.weekKey is string && d.weekKey.size() <= 20
+        && d.progress is string && d.progress.size() <= 900000
+        && d.updatedAt is number;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid) && validUserDoc();
+      allow delete: if isOwner(uid);
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
