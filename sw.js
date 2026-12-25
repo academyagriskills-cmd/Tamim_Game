@@ -1,12 +1,14 @@
 // Offline cache for لعبة الكشافة الجزائرية (PWA)
 // Network-first: updates apply on next open; cache is the offline fallback.
-const CACHE = 'tamim-game-v3';
+const CACHE = 'tamim-game-v4';
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./css/styles.css",
   "./icons/icon.svg",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
   "./js/activities-arts.js",
   "./js/activities-camp.js",
   "./js/activities-data.js",
