@@ -715,7 +715,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v8")) fail("pwa: sw.js cache name must be tamim-game-v8");
+if (!swSrc.includes("tamim-game-v9")) fail("pwa: sw.js cache name must be tamim-game-v9");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -751,7 +751,7 @@ if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
     if (!appSrc.includes(needle))
       fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
   });
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v8 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v9 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 
@@ -769,6 +769,21 @@ if (!fbConfigSrc.includes("window.TAMIM_FIREBASE_CONFIG"))
  "orderBy(\"weeklyXp\"", "patrolCode", "visibilitychange"]
   .forEach((needle) => {
     if (!authSrc.includes(needle)) fail(`auth: auth.js missing ${needle}`);
+  });
+/* Google sign-in must be GIS (ID token -> signInWithCredential), never
+   the Firebase popup/redirect handler that breaks in iframes. */
+["https://accounts.google.com/gsi/client",
+ "199546576971-2jo2264949l1j7es3c2k54glhea08d63.apps.googleusercontent.com",
+ "accounts.id.initialize", "accounts.id.renderButton",
+ "GoogleAuthProvider.credential(idToken)", "signInWithCredential",
+ "data-gis-slot"]
+  .forEach((needle) => {
+    if (!authSrc.includes(needle)) fail(`auth: GIS wiring missing ${needle}`);
+  });
+["signInWithPopup", "signInWithRedirect", "getRedirectResult"]
+  .forEach((needle) => {
+    if (authSrc.includes(needle))
+      fail(`auth: ${needle} must not be used (GIS replaces it)`);
   });
 if (!fs.existsSync(path.join(root, "firestore.rules")))
   fail("auth: firestore.rules missing at repo root");

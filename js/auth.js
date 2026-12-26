@@ -14,6 +14,16 @@
   var SDK_BASE = "https://www.gstatic.com/firebasejs/10.12.2/";
   var SDK_FILES = ["firebase-app-compat.js", "firebase-auth-compat.js",
     "firebase-firestore-compat.js"];
+  /* Google sign-in uses Google Identity Services (GIS): the button
+     returns an ID token directly to this page, which is exchanged via
+     signInWithCredential. No Firebase popup/redirect handler is
+     involved, so it works inside storage-partitioned iframes (the
+     Space) where the redirect handler loses its initial state. */
+  var GIS_SRC = "https://accounts.google.com/gsi/client";
+  var GIS_CLIENT_ID =
+    "199546576971-2jo2264949l1j7es3c2k54glhea08d63.apps.googleusercontent.com";
+  var gisState = "idle";    // idle | loading | ready | failed
+  var gisInitDone = false;
 
   var bridge = null;        // set by app.js: state/lang/render access
   var status = "disabled";  // disabled | offline | loading | ready
@@ -224,11 +234,6 @@
           .catch(function () { /* multi-tab / unsupported: fine */ });
       }
       status = "ready";
-      if (fbAuth.getRedirectResult) {
-        fbAuth.getRedirectResult().catch(function (err) {
-          msg = { kind: "err", key: errorKey(err) }; rerender();
-        });
-      }
       fbAuth.onAuthStateChanged(function (fbUser) {
         if (fbUser) handleSignedIn(fbUser);
         else {
@@ -258,8 +263,6 @@
       "auth/invalid-login-credentials": "authErrWrongPass",
       "auth/too-many-requests": "authErrTooMany",
       "auth/network-request-failed": "authErrNetwork",
-      "auth/popup-closed-by-user": "authErrPopupClosed",
-      "auth/cancelled-popup-request": "authErrPopupClosed",
       "auth/operation-not-allowed": "authErrNotAllowed",
       "auth/user-disabled": "authErrDisabled"
     };
@@ -315,16 +318,86 @@
     busy = true; msg = null; rerender();
     fbAuth.signInWithEmailAndPassword(email, pass).catch(fail);
   }
-  function doGoogle() {
+  /* GIS callback: response.credential is a Google ID token. */
+  function onGisCredential(response) {
+    if (busy || !fbAuth) return;
+    var idToken = response && response.credential;
+    if (!idToken) {
+      msg = { kind: "err", key: "authErrGeneric" }; rerender(); return;
+    }
+    readForm();
+    var name = field("auth-name"), section = field("auth-section"),
+      wilaya = field("auth-wilaya");
+    if (name || section || wilaya)
+      pendingProfile = { name: name.slice(0, 60), section: section,
+        wilaya: wilaya };
     busy = true; msg = null; rerender();
-    var provider = new window.firebase.auth.GoogleAuthProvider();
-    fbAuth.signInWithPopup(provider).catch(function (err) {
-      if (err && window.self === window.top &&
-          (err.code === "auth/popup-blocked" ||
-          err.code === "auth/operation-not-supported-in-this-environment")) {
-        fbAuth.signInWithRedirect(provider).catch(fail);
-      } else fail(err);
+    var credential =
+      window.firebase.auth.GoogleAuthProvider.credential(idToken);
+    fbAuth.signInWithCredential(credential).catch(fail);
+  }
+  function gisReady() {
+    return !!(window.google && window.google.accounts &&
+      window.google.accounts.id);
+  }
+  function initGis() {
+    if (!gisReady() || gisInitDone) return;
+    window.google.accounts.id.initialize({
+      client_id: GIS_CLIENT_ID,
+      callback: onGisCredential,
+      auto_select: false,
+      cancel_on_tap_outside: true
     });
+    gisInitDone = true;
+  }
+  /* Render the GIS button into every empty slot in the account card.
+     Called after each render that includes the form; lazy-loads the
+     GIS client only then, and only while online. */
+  function mountGisButtons() {
+    if (status !== "ready" || user || !online()) return;
+    var slots = document.querySelectorAll("[data-gis-slot]");
+    if (!slots.length) return;
+    if (gisState === "failed") {
+      slots.forEach(function (slot) {
+        if (!slot.getAttribute("data-gis-done")) {
+          slot.setAttribute("data-gis-done", "1");
+          slot.innerHTML = '<span class="muted">' +
+            esc(t("authErrNetwork")) + '</span> ' +
+            '<button class="auth-link" data-action="auth-gis-retry">' +
+            esc(t("authRetry")) + '</button>';
+        }
+      });
+      return;
+    }
+    if (!gisReady()) {
+      if (gisState !== "loading") {
+        gisState = "loading";
+        loadScript(GIS_SRC).then(function () {
+          gisState = "ready"; initGis(); mountGisButtons();
+        }).catch(function () {
+          gisState = "failed"; mountGisButtons();
+        });
+      }
+      return;
+    }
+    gisState = "ready";
+    initGis();
+    slots.forEach(function (slot) {
+      if (slot.getAttribute("data-gis-done")) return;
+      slot.setAttribute("data-gis-done", "1");
+      var width = Math.min(360, Math.max(240,
+        (slot.parentElement && slot.parentElement.clientWidth) || 320));
+      window.google.accounts.id.renderButton(slot, {
+        type: "standard", theme: "outline", size: "large",
+        text: "continue_with", shape: "pill",
+        logo_alignment: "center", width: width,
+        locale: lang() === "ar" ? "ar" : "en"
+      });
+    });
+  }
+  function scheduleGisMount() {
+    if (typeof setTimeout === "function")
+      setTimeout(mountGisButtons, 0);
   }
   function doReset() {
     readForm();
@@ -342,6 +415,8 @@
   }
   function doSignout() {
     busy = true; rerender();
+    if (gisReady() && window.google.accounts.id.disableAutoSelect)
+      window.google.accounts.id.disableAutoSelect();
     pushNow().then(function () { return fbAuth.signOut(); })
       .then(function () {
         busy = false;
@@ -360,7 +435,8 @@
         readForm(); mode = "signin"; msg = null; rerender(); return true;
       case "auth-signup": if (!busy && fbAuth) doSignup(); return true;
       case "auth-signin": if (!busy && fbAuth) doSignin(); return true;
-      case "auth-google": if (!busy && fbAuth) doGoogle(); return true;
+      case "auth-gis-retry":
+        gisState = "idle"; rerender(); return true;
       case "auth-reset": if (!busy && fbAuth) doReset(); return true;
       case "auth-signout": if (!busy && fbAuth) doSignout(); return true;
       case "auth-retry": initFirebase(); rerender(); return true;
@@ -505,9 +581,9 @@
       esc(busy ? t("authWorking") :
         (mode === "signup" ? t("authCreateBtn") : t("authSignInBtn"))) +
       '</button></div>' +
-      '<button class="btn secondary auth-google" data-action="auth-google"' +
-      (busy ? " disabled" : "") + '><span class="auth-g">G</span> ' +
-      esc(t("authGoogle")) + '</button>';
+      '<div class="auth-gis-slot" data-gis-slot role="group" aria-label="' +
+      esc(t("authGoogle")) + '"></div>';
+    scheduleGisMount();
     if (mode === "signin")
       html += '<button class="auth-link" data-action="auth-reset">' +
         esc(t("authForgot")) + '</button>';

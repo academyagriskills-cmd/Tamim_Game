@@ -944,9 +944,8 @@ button.stat:active{transform:translateY(2px);box-shadow:none}
 .auth-msg.ok{background:#dcfce7;border:2px solid #86efac;color:#166534}
 .auth-msg.err{background:#fee2e2;border:2px solid #fca5a5;color:#991b1b}
 .auth-ltr{direction:ltr;text-align:left}
-.auth-google{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px}
-.auth-g{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
-  border-radius:50%;background:#fff;border:2px solid var(--border);font-weight:900;color:#4285f4}
+.auth-gis-slot{margin-top:12px;display:flex;align-items:center;justify-content:center;
+  min-height:44px;text-align:center}
 .auth-link{display:block;width:100%;background:none;border:none;color:var(--green-dark);
   font-weight:800;font-size:14.5px;padding:12px;cursor:pointer;text-decoration:underline}
 .auth-guest-note{font-size:13.5px;line-height:1.6;margin-top:12px}
