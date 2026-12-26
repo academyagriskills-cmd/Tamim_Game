@@ -319,7 +319,8 @@
     busy = true; msg = null; rerender();
     var provider = new window.firebase.auth.GoogleAuthProvider();
     fbAuth.signInWithPopup(provider).catch(function (err) {
-      if (err && (err.code === "auth/popup-blocked" ||
+      if (err && window.self === window.top &&
+          (err.code === "auth/popup-blocked" ||
           err.code === "auth/operation-not-supported-in-this-environment")) {
         fbAuth.signInWithRedirect(provider).catch(fail);
       } else fail(err);
