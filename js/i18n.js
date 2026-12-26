@@ -6,7 +6,7 @@ window.I18N = {
     chooseSection: "اختر مرحلتك الكشفية",
     chooseSectionSub: "لكل مرحلة دروس ونشاطات تناسب عمرها، وتقدّمك يُحفظ لكل مرحلة على حدة.",
     langBtn: "English",
-    path: "المسار", activities: "النشاطات", badges: "الأوسمة", profile: "حسابي", league: "الصدارة",
+    path: "المسار", activities: "النشاطات", badges: "الشارات", profile: "حسابي", league: "الصدارة",
     leagueTitle: "لوحة الصدارة",
     leagueSub: "دوري هذا الأسبوع على جهازك: نافس رفاقاً كشفيين واجمع نقاط XP لتتصدّر قبل نهاية الأسبوع!",
     weeklyXp: "نقاط هذا الأسبوع", you: "أنت",
