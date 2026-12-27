@@ -979,3 +979,45 @@ select.search-input{appearance:none;-webkit-appearance:none}
 .promo-ceremony-tamim{display:flex;justify-content:center}
 .section-card.locked{opacity:.65}
 .section-card.current{border-color:#f59e0b}
+
+/* ---- seasons & occasions «المواسم والمناسبات» ---- */
+.season-active-banner{display:flex;align-items:center;gap:12px;width:100%;text-align:start;
+  color:#fff;border:none;border-radius:var(--radius);padding:14px 16px;margin:12px 0 2px;
+  cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.18);font:inherit}
+.season-active-banner:active{transform:translateY(2px)}
+.season-active-banner .ico{font-size:36px;line-height:1}
+.season-active-banner .txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.season-active-banner .t{font-weight:800;font-size:17px}
+.season-active-banner .s{font-size:13px;opacity:.92}
+.season-msg{background:#dcfce7;border:2px solid #22c55e;border-radius:var(--radius);
+  padding:12px 14px;margin:12px 0;font-weight:700;text-align:center}
+.season-card{background:#fff;border:2px solid #e5e7eb;border-radius:var(--radius);
+  padding:0 0 14px;margin:14px 0;overflow:hidden}
+.season-card.locked{opacity:.75}
+.season-head{display:flex;align-items:center;gap:12px;color:#fff;padding:14px 16px}
+.season-head .ico{font-size:36px;line-height:1}
+.season-head .txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.season-head .t{font-weight:800;font-size:18px}
+.season-head .s{font-size:13px;opacity:.92}
+.season-state{font-size:12px;font-weight:700;background:rgba(255,255,255,.25);
+  border-radius:999px;padding:4px 10px;white-space:nowrap}
+.season-desc{padding:10px 16px 0;margin:0}
+.season-progress-row{display:flex;align-items:center;gap:12px;padding:10px 16px 0;font-weight:700}
+.season-progress-row .unit-progress{flex:1}
+.season-card h3{padding:0 16px;margin:14px 0 4px}
+.season-card .muted{padding:0 16px}
+.season-mission{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);
+  margin:8px 16px 0;text-align:start;background:#f8fafc;border:2px solid #e2e8f0;
+  border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}
+.season-mission.done{background:#dcfce7;border-color:#22c55e}
+.season-mission .box{font-size:20px}
+.season-quiz-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:14px 16px 0;background:#fff7ed;border:2px solid #fdba74;border-radius:14px;padding:12px 14px}
+.season-quiz-done{font-weight:800;color:#15803d;white-space:nowrap}
+.season-archive{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
+.season-badge{background:#fff;border:2px solid #e5e7eb;border-radius:var(--radius);
+  padding:14px 10px;text-align:center}
+.season-badge.locked{opacity:.55;filter:grayscale(.6)}
+.season-badge .ico{font-size:34px}
+.season-badge .name{font-weight:800;margin-top:6px}
+.season-badge .years{color:#64748b;font-size:13px;margin-top:2px}

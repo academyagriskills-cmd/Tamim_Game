@@ -13,7 +13,7 @@ vm.createContext(sandbox);
    "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js",
    "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
    "anthems-data.js", "tamim-data.js", "wilayas-data.js",
-   "encyclopedia-data.js", "club-data.js", "i18n.js"]
+   "encyclopedia-data.js", "club-data.js", "seasons-data.js", "i18n.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -715,7 +715,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v9")) fail("pwa: sw.js cache name must be tamim-game-v9");
+if (!swSrc.includes("tamim-game-v10")) fail("pwa: sw.js cache name must be tamim-game-v10");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -751,7 +751,7 @@ if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
     if (!appSrc.includes(needle))
       fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
   });
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v9 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v10 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 
@@ -867,6 +867,64 @@ if (!(i18nAll.en.promoTitle || "").includes("Promotion Path"))
 });
 console.log("promo: ladder reqs scaled, exam 10q pass>=7, ceremony, " +
   "grandfathering, ar+en strings, README ok");
+
+
+/* ---- seasons & occasions «المواسم والمناسبات»: 8 annual seasons ---- */
+const seasons = sandbox.window.SEASONS || [];
+if (seasons.length !== 8) fail(`seasons: expected 8 seasons, got ${seasons.length}`);
+const seasonSpec = {
+  "yennayer": [[1,5],[1,12]], "ramadan": [[2,7],[3,8]],
+  "scout-week": [[5,20],[5,27]], "independence": [[7,1],[7,5]],
+  "summer-camp": [[7,15],[8,31]], "scout-year": [[9,15],[10,15]],
+  "november": [[10,29],[11,1]], "winter-camp": [[12,15],[1,15]]
+};
+seasons.forEach((season) => {
+  const spec = seasonSpec[season.id];
+  if (!spec) { fail(`seasons: unexpected season id ${season.id}`); return; }
+  if (JSON.stringify(season.start) !== JSON.stringify(spec[0]) ||
+      JSON.stringify(season.end) !== JSON.stringify(spec[1]))
+    fail(`seasons: ${season.id} dates must be ${spec[0]} -> ${spec[1]}`);
+  ["name", "desc", "badge"].forEach((k) => {
+    if (!season[k] || !season[k].ar || !season[k].en)
+      fail(`seasons: ${season.id} missing bilingual ${k}`);
+  });
+  if (!season.icon || !season.color) fail(`seasons: ${season.id} missing icon/color`);
+  if (!Array.isArray(season.missions) || season.missions.length !== 5)
+    fail(`seasons: ${season.id} must have exactly 5 missions`);
+  (season.missions || []).forEach((m, i) => {
+    if (!m.ar || !m.en) fail(`seasons: ${season.id} mission ${i} not bilingual`);
+  });
+});
+const ramadan = seasons.find((x) => x.id === "ramadan");
+if (!ramadan || ramadan.approx !== true)
+  fail("seasons: ramadan must be labelled approximate dates");
+["seasonWindow", "seasonStatus", "activeSeason", "nextSeason", "seasonRecord",
+ "seasonProgress", "checkSeasonReward", "renderSeasons", "startSeasonQuiz",
+ "seasonEntryCardHtml", "seasonActiveBannerHtml", "season-mission",
+ "season-quiz", "seasons-open", "seasonTamim", "backToSeasons"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle)) fail(`seasons: app.js missing ${needle}`);
+  });
+if (!appSrc.includes("correctFirst >= 3"))
+  fail("seasons: quiz pass mark must be 3/5");
+if (!appSrc.includes("addXp(p, 100)") || !appSrc.includes("p.gems += 20"))
+  fail("seasons: completion reward must be +100 XP +20 gems");
+if (!indexSrc.includes("js/seasons-data.js"))
+  fail("seasons: index.html missing seasons-data.js script");
+["ar", "en"].forEach((lng) => {
+  ["seasonsTitle", "seasonsSub", "seasonActive", "seasonStartsIn",
+   "seasonEndsIn", "seasonLocked", "seasonMissions", "seasonQuiz",
+   "seasonQuizStart", "seasonQuizDone", "seasonProgress",
+   "seasonBadgeEarned", "seasonBadgesArchive", "seasonNext", "seasonTamim"]
+    .forEach((key) => {
+      if (!String((i18nAll[lng] || {})[key] || "").trim())
+        fail(`seasons: i18n ${lng} missing ${key}`);
+    });
+});
+if (!(i18nAll.ar.seasonsTitle || "").includes("المواسم والمناسبات"))
+  fail("seasons: ar seasonsTitle must be «المواسم والمناسبات»");
+console.log("seasons: 8 annual seasons, 5 missions each, quiz pass>=3, " +
+  "badge +100XP/+20 gems once per season-year, archive, ar+en ok");
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

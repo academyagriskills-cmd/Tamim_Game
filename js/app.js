@@ -20,6 +20,7 @@
   var SCOUT_RANKS = window.SCOUT_RANKS || [{ min: 0, name: { ar: "كشاف", en: "Scout" } }];
   var PACKING_ITEMS = window.PACKING_ITEMS || [];
   var WHISTLE_SIGNALS = window.WHISTLE_SIGNALS || [];
+  var SEASONS = window.SEASONS || [];
 
   /* ---------------- state ---------------- */
   function defaultProg() {
@@ -34,7 +35,7 @@
       wilayas: {}, wilayaRegions: {}, encRead: {}, encFav: {},
       patrol: null, patrolClaims: {}, certDates: {},
       scoutName: "", joinedAt: null,
-      pack: { checked: {}, custom: [] }, weekStats: null
+      pack: { checked: {}, custom: [] }, weekStats: null, seasons: {}
     };
   }
   function loadState() {
@@ -67,13 +68,200 @@
     if (!state.sections[state.sectionId]) state.sections[state.sectionId] = defaultProg();
     var p = state.sections[state.sectionId];
     if (!p.anthems || typeof p.anthems !== "object") p.anthems = {};
-    ["wilayas", "wilayaRegions", "encRead", "encFav"].forEach(function (k) {
+    ["wilayas", "wilayaRegions", "encRead", "encFav", "seasons"].forEach(function (k) {
       if (!p[k] || typeof p[k] !== "object") p[k] = {};
     });
     ensureLeague(p);
     ensureClub(p);
     regenHearts(p);
     return p;
+  }
+
+  /* ---------------- seasons & occasions «المواسم والمناسبات» ----------------
+     8 annual seasons (js/seasons-data.js). Progress is stored per
+     season+year in p.seasons["<id>:<startYear>"] = {missions:{i:true},
+     quiz:bool, rewarded:bool}; old saves simply gain an empty object.
+     Winter camp wraps the year (Dec 15 -> Jan 15). */
+  function seasonWindow(season, startYear) {
+    var start = new Date(startYear, season.start[0] - 1, season.start[1]);
+    var wraps = season.end[0] < season.start[0] ||
+      (season.end[0] === season.start[0] && season.end[1] < season.start[1]);
+    var end = new Date(startYear + (wraps ? 1 : 0), season.end[0] - 1, season.end[1], 23, 59, 59);
+    return { start: start, end: end, year: startYear, key: season.id + ":" + startYear };
+  }
+  function seasonStatus(season, now) {
+    now = now || new Date();
+    var y = now.getFullYear();
+    var candidates = [seasonWindow(season, y - 1), seasonWindow(season, y),
+      seasonWindow(season, y + 1)];
+    for (var i = 0; i < candidates.length; i++) {
+      if (now >= candidates[i].start && now <= candidates[i].end)
+        return { active: true, win: candidates[i],
+          daysLeft: Math.ceil((candidates[i].end - now) / 86400000) };
+    }
+    var next = candidates.filter(function (w) { return w.start > now; })[0];
+    return { active: false, win: next,
+      daysUntil: Math.ceil((next.start - now) / 86400000) };
+  }
+  function activeSeason(now) {
+    for (var i = 0; i < SEASONS.length; i++) {
+      var st = seasonStatus(SEASONS[i], now);
+      if (st.active) return { season: SEASONS[i], status: st };
+    }
+    return null;
+  }
+  function nextSeason(now) {
+    var best = null;
+    SEASONS.forEach(function (season) {
+      var st = seasonStatus(season, now);
+      if (!st.active && (!best || st.daysUntil < best.status.daysUntil))
+        best = { season: season, status: st };
+    });
+    return best;
+  }
+  function seasonRecord(p, key) {
+    if (!p.seasons || typeof p.seasons !== "object") p.seasons = {};
+    if (!p.seasons[key] || typeof p.seasons[key] !== "object")
+      p.seasons[key] = { missions: {}, quiz: false, rewarded: false };
+    var rec = p.seasons[key];
+    if (!rec.missions || typeof rec.missions !== "object") rec.missions = {};
+    return rec;
+  }
+  function seasonProgress(rec) {
+    var done = Object.keys(rec.missions).filter(function (k) {
+      return !!rec.missions[k];
+    }).length;
+    return done + (rec.quiz ? 1 : 0);
+  }
+  /* Completing 5 missions + quiz grants the seasonal badge and
+     +100 XP +20 gems, once per season-year. Returns true if granted. */
+  function checkSeasonReward(p, season, key) {
+    var rec = seasonRecord(p, key);
+    if (rec.rewarded || seasonProgress(rec) < 6) return false;
+    rec.rewarded = true;
+    addXp(p, 100);
+    p.gems += 20;
+    touchStreak(p);
+    return true;
+  }
+  function seasonDatesText(season) {
+    function fmt(md) {
+      return new Date(2026, md[0] - 1, md[1]).toLocaleDateString(
+        lang() === "ar" ? "ar-DZ" : "en-GB", { day: "numeric", month: "long" });
+    }
+    return fmt(season.start) + " – " + fmt(season.end) +
+      (season.approx ? " (" + t("seasonApprox") + ")" : "");
+  }
+  function seasonEntryCardHtml() {
+    var cur = activeSeason();
+    var nxt = nextSeason();
+    var focus = cur || nxt;
+    if (!focus) return "";
+    var season = focus.season, st = focus.status;
+    var sub = cur
+      ? t("seasonActive") + " · " + t("seasonEndsIn").replace("{n}", st.daysLeft)
+      : t("seasonNext") + " · " + t("seasonStartsIn").replace("{n}", st.daysUntil);
+    return '<button class="anthems-banner season-banner" data-action="seasons-open" ' +
+      'style="background:linear-gradient(135deg,' + season.color + ',' + season.color + 'cc)">' +
+      '<span class="ico">' + season.icon + '</span><span class="txt">' +
+      '<span class="t">' + esc(t("seasonsTitle")) + '</span>' +
+      '<span class="s">' + esc(L(season.name)) + ' · ' + esc(sub) + '</span></span>' +
+      '<span class="chev">' + (lang() === "ar" ? "‹" : "›") + '</span></button>';
+  }
+  function seasonActiveBannerHtml() {
+    var cur = activeSeason();
+    if (!cur) return "";
+    var season = cur.season, p = prog();
+    var rec = seasonRecord(p, cur.status.win.key);
+    return '<button class="season-active-banner" data-action="seasons-open" ' +
+      'style="background:linear-gradient(135deg,' + season.color + ',' + season.color + 'bb)">' +
+      '<span class="ico">' + season.icon + '</span><span class="txt">' +
+      '<span class="t">' + esc(t("seasonActive")) + ': ' + esc(L(season.name)) + '</span>' +
+      '<span class="s">' + esc(t("seasonProgress")) + ' ' + seasonProgress(rec) + '/6 · ' +
+      esc(t("seasonEndsIn").replace("{n}", cur.status.daysLeft)) + '</span></span>' +
+      '<span class="chev">' + (lang() === "ar" ? "‹" : "›") + '</span></button>';
+  }
+  function renderSeasons() {
+    var p = prog();
+    var html = topbar() + '<div class="main">' +
+      '<h2 class="center">🎉 ' + esc(t("seasonsTitle")) + '</h2>' +
+      '<p class="muted center">' + esc(t("seasonsSub")) + '</p>';
+    if (seasonMsg) html += '<div class="season-msg">' + esc(seasonMsg) + '</div>';
+    SEASONS.forEach(function (season) {
+      var st = seasonStatus(season);
+      var rec = seasonRecord(p, st.win.key);
+      var prog6 = seasonProgress(rec);
+      html += '<div class="season-card' + (st.active ? " active" : " locked") +
+        '" style="border-color:' + season.color + '">' +
+        '<div class="season-head" style="background:linear-gradient(135deg,' +
+        season.color + ',' + season.color + 'bb)">' +
+        '<span class="ico">' + season.icon + '</span><span class="txt">' +
+        '<span class="t">' + esc(L(season.name)) + '</span>' +
+        '<span class="s">' + esc(seasonDatesText(season)) + '</span></span>' +
+        '<span class="season-state">' + (st.active
+          ? "🟢 " + esc(t("seasonEndsIn").replace("{n}", st.daysLeft))
+          : "🔒 " + esc(t("seasonStartsIn").replace("{n}", st.daysUntil))) +
+        '</span></div>' +
+        '<p class="season-desc">' + esc(L(season.desc)) + '</p>' +
+        '<div class="season-progress-row"><span>' + esc(t("seasonProgress")) +
+        ' ' + prog6 + '/6</span><span class="unit-progress"><i style="width:' +
+        Math.round(prog6 / 6 * 100) + '%;background:' + season.color +
+        '"></i></span></div>';
+      if (st.active) {
+        html += '<h3>' + esc(t("seasonMissions")) + '</h3>' +
+          '<p class="muted">' + esc(t("seasonMissionHint")) + '</p>';
+        season.missions.forEach(function (m, mi) {
+          var done = !!rec.missions[mi];
+          html += '<button class="season-mission' + (done ? " done" : "") +
+            '" data-action="season-mission" data-id="' + season.id +
+            '" data-i="' + mi + '"><span class="box">' + (done ? "✅" : "⬜") +
+            '</span><span>' + esc(L(m)) + '</span></button>';
+        });
+        html += '<div class="season-quiz-row"><span>🧠 <b>' +
+          esc(t("seasonQuiz")) + '</b><br><small>' + esc(t("seasonQuizSub")) +
+          '</small></span>' + (rec.quiz
+            ? '<span class="season-quiz-done">' + esc(t("seasonQuizDone")) + '</span>'
+            : '<button class="btn small" data-action="season-quiz" data-id="' +
+              season.id + '">' + esc(t("seasonQuizStart")) + '</button>') +
+          '</div>';
+      } else {
+        html += '<p class="muted">🔒 ' + esc(t("seasonLocked")) + ' · ' +
+          esc(t("seasonStartsIn").replace("{n}", st.daysUntil)) + '</p>';
+      }
+      html += '</div>';
+    });
+    /* Badge archive: earned (any year) vs locked. */
+    html += '<h3 class="center">🏅 ' + esc(t("seasonBadgesArchive")) + '</h3>' +
+      '<div class="season-archive">';
+    SEASONS.forEach(function (season) {
+      var earnedYears = Object.keys(p.seasons).filter(function (k) {
+        return k.indexOf(season.id + ":") === 0 && p.seasons[k].rewarded;
+      }).map(function (k) { return k.split(":")[1]; });
+      var earned = earnedYears.length > 0;
+      html += '<div class="season-badge' + (earned ? " earned" : " locked") +
+        '" style="border-color:' + season.color + '">' +
+        '<div class="ico">' + (earned ? season.icon : "🔒") + '</div>' +
+        '<div class="name">' + esc(L(season.badge)) + '</div>' +
+        '<div class="years">' + (earned ? earnedYears.join(" · ") : "—") +
+        '</div></div>';
+    });
+    html += '</div>' + creditFooterHtml() + '</div>' + bottomNav();
+    return html;
+  }
+  function startSeasonQuiz(seasonId) {
+    var season = null;
+    SEASONS.forEach(function (x) { if (x.id === seasonId) season = x; });
+    if (!season || !seasonStatus(season).active) return;
+    var s = section();
+    var pool = [];
+    s.units.forEach(function (unit, u) {
+      unit.questions.forEach(function (_, q) { pool.push({ u: u, q: q, retry: false }); });
+    });
+    lesson = { kind: "season", seasonId: seasonId,
+      seasonKey: seasonStatus(season).win.key,
+      queue: shuffle(pool).slice(0, 5), idx: 0, selected: -1, checked: false,
+      correctFirst: 0, total: 5, answered: 0 };
+    view = "lesson"; sound("click"); render();
   }
 
   /* ---------------- promotion path «طريق الترقية» ----------------
@@ -461,6 +649,7 @@
   var certMsg = null;    // status message on certificates screens
   var toolId = null;     // open camp tool id
   var toolMsg = null;    // status message on a camp tool screen
+  var seasonMsg = null;  // status/reward message on the seasons screen
   /* «تميم الكشاف» floating assistant session state (prefs persist in
      state.tamim; mood/bubble/menu are per-session only). */
   var tamim = { side: "a", facing: "right", mood: "idle", moodUntil: 0,
@@ -500,7 +689,7 @@
     ];
     var html = '<nav class="bottomnav">';
     var navView = ["anthems", "anthem", "map", "wilaya", "encyclopedia", "enc-entry",
-      "patrol", "certs", "cert", "tools", "tool"]
+      "patrol", "certs", "cert", "tools", "tool", "seasons"]
       .indexOf(view) !== -1 ? "activities" : view;
     items.forEach(function (it) {
       html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (navView === it[0] ? "active" : "") + '">' +
@@ -568,7 +757,9 @@
       '<span class="path-hero-txt"><b>' + esc(L(s.name)) + '</b><small>' +
       doneCount + '/' + lessonCount(s) + ' · ⭐ ' + p.xp + '</small></span>' +
       '<span class="path-hero-ring">' + Math.round(doneCount / lessonCount(s) * 100) + '%</span></div>';
+    html += seasonActiveBannerHtml();
     html += dailyCard();
+    html += seasonEntryCardHtml();
     html += promotionCardHtml();
     html += installBannerHtml(false);
     if (p.mistakes.length > 0) {
@@ -728,13 +919,14 @@
     var title = lesson.kind === "promotion" ? t("promoExamTitle")
       : lesson.kind === "review" ? t("reviewTitle")
       : lesson.kind === "final" ? t("final")
+      : lesson.kind === "season" ? "🎉 " + t("seasonQuiz")
       : lesson.kind === "daily" ? "🌅 " + t("dailyChallenge") + (lesson.practice ? " · " + t("practiceDaily") : "")
       : L(s.units[item.u].title);
     var html = '<div class="lesson-top"><button class="close-x" data-action="close-lesson" aria-label="close">✕</button>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
       (lesson.kind === "final"
         ? '<span class="timer' + (lesson.timeLeft <= 10 ? " low" : "") + '" id="timer">⏱️ ' + lesson.timeLeft + ' ' + esc(t("seconds")) + '</span>'
-        : lesson.kind === "promotion"
+        : lesson.kind === "promotion" || lesson.kind === "season"
           ? '<span class="stat">🎓 ' + (lesson.idx + 1) + '/' + lesson.total + '</span>'
           : '<span class="stat">❤️ ' + p.hearts + '</span>') +
       '</div><div class="main">';
@@ -793,7 +985,7 @@
       }
     } else {
       sound("wrong");
-      if (lesson.kind !== "review" && lesson.kind !== "promotion" && !item.retry) {
+      if (lesson.kind !== "review" && lesson.kind !== "promotion" && lesson.kind !== "season" && !item.retry) {
         if (lesson.kind !== "daily") loseHeart(p); // daily challenge costs no hearts
         var exists = p.mistakes.some(function (m) { return m.u === item.u && m.q === item.q; });
         if (!exists) p.mistakes.push({ u: item.u, q: item.q });
@@ -833,6 +1025,20 @@
         p.dailyCount = (p.dailyCount || 0) + 1;
         weekStat(p, "daily");
       }
+    } else if (lesson.kind === "season") {
+      var season = null;
+      SEASONS.forEach(function (x) { if (x.id === lesson.seasonId) season = x; });
+      var rec = seasonRecord(p, lesson.seasonKey);
+      if (lesson.correctFirst >= 3) {
+        rec.quiz = true;
+        title = t("seasonQuizPass");
+        if (season && checkSeasonReward(p, season, lesson.seasonKey)) {
+          seasonMsg = season.icon + " " + t("seasonBadgeEarned") + " " +
+            L(season.badge) + " · " + t("seasonReward") + ": +100 ⭐ +20 💎";
+        }
+      } else {
+        title = t("seasonQuizFail");
+      }
     } else {
       title = t("reviewComplete");
       xpGain = lesson.xpGained || 0; // already added answer-by-answer via addXp
@@ -840,6 +1046,7 @@
     if (lesson.kind !== "review") addXp(p, xpGain);
     p.gems += gemGain;
     celebrate = { title: title, xp: xpGain, gems: gemGain, accuracy: accuracy,
+      backToSeasons: lesson.kind === "season",
       streak: p.streak, hearts: p.hearts, showReview: p.mistakes.length > 0 && lesson.kind !== "review" };
     tamim.pending = p.streak >= 3 ? "streak" : "correct";
     lesson = null; view = "celebrate"; save(); sound("complete"); render();
@@ -1057,7 +1264,7 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + promotionCardHtml() +
+      '</div>' + seasonEntryCardHtml() + promotionCardHtml() +
       (window.TAMIM_AUTH ? window.TAMIM_AUTH.cardHtml() : "") +
       voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
@@ -3403,6 +3610,13 @@
             tamimReact("dailyReminder", "wave");
             return;
           }
+          var curSeason = activeSeason();
+          if (curSeason && !tamim.seasonReminded) {
+            tamim.seasonReminded = true;
+            tamimSay({ kind: "text", text: t("seasonTamim")
+              .replace("{name}", L(curSeason.season.name)) }, "wave", 7000);
+            return;
+          }
           if (p.streak >= 3 && !tamim.streakCheered) {
             tamim.streakCheered = true;
             tamimReact("streak", "happy");
@@ -3513,6 +3727,7 @@
     else if (view === "cert") app.innerHTML = renderCert();
     else if (view === "tools") app.innerHTML = renderTools();
     else if (view === "tool") app.innerHTML = renderTool();
+    else if (view === "seasons") app.innerHTML = renderSeasons();
     if (!keepScroll) window.scrollTo(0, 0);
     tamimOnRender(prevView);
     tamim.lastView = view;
@@ -3553,6 +3768,28 @@
         view = "path"; sound("click"); render(); break;
       }
       case "promo-exam": startPromotionExam(); break;
+      case "seasons-open":
+        stopAnthemAudio(); stopTools(); seasonMsg = null;
+        view = "seasons"; sound("click"); render(); break;
+      case "season-mission": {
+        var sId = el.getAttribute("data-id");
+        var sObj = null;
+        SEASONS.forEach(function (x) { if (x.id === sId) sObj = x; });
+        if (!sObj || !p) break;
+        var sSt = seasonStatus(sObj);
+        if (!sSt.active) break;
+        var sRec = seasonRecord(p, sSt.win.key);
+        var mi = el.getAttribute("data-i");
+        if (sRec.missions[mi]) delete sRec.missions[mi];
+        else sRec.missions[mi] = true;
+        if (checkSeasonReward(p, sObj, sSt.win.key)) {
+          seasonMsg = sObj.icon + " " + t("seasonBadgeEarned") + " " +
+            L(sObj.badge) + " · " + t("seasonReward") + ": +100 ⭐ +20 💎";
+          sound("chest"); tamimReact("correct", "happy");
+        } else sound("pop");
+        save(); render(true); break;
+      }
+      case "season-quiz": startSeasonQuiz(el.getAttribute("data-id")); break;
       case "promo-go-next": {
         var nx = SECTIONS[sectionIndex(state.sectionId) + 1];
         if (nx && sectionUnlocked(nx.id)) {
@@ -3659,7 +3896,9 @@
       case "continue": continueLesson(); break;
       case "close-lesson":
         stopTimer(); lesson = null; view = "path"; save(); render(); break;
-      case "celebrate-path": view = "path"; render(); break;
+      case "celebrate-path":
+        view = celebrate && celebrate.backToSeasons ? "seasons" : "path";
+        render(); break;
       case "act-filter": actFilter = el.getAttribute("data-cat"); sound("click"); render(); break;
       case "activity-open": startActivity(el.getAttribute("data-id")); break;
       case "activity-close": activity = null; view = "activities"; render(); break;
