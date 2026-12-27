@@ -1,0 +1,111 @@
+/* «الوعد والقانون» — Promise & Law for Cubs and Scouts (Arabic + English).
+   Promise and law texts are the shared spec, word for word in Arabic. */
+window.PROMISE_LAW = {
+  cubs: {
+    id: "cubs", icon: "🦁", color: "#f59e0b",
+    tab: { ar: "الأشبال والزهرات", en: "Cubs" },
+    promiseTitle: { ar: "وعد الأشبال", en: "The Cub Promise" },
+    lawTitle: { ar: "قانون الأشبال", en: "The Cub Law" },
+    promise: {
+      ar: "أعد أن أبذل جهدي في القيام بواجبي نحو الله والوطن وأن أساعد الناس في كل حين وأن أعمل بقانون الأشبال",
+      en: "I promise to do my best to do my duty to God and my country, to help people at all times, and to obey the Cub Law"
+    },
+    motto: { ar: "أبذل الجهد", en: "Do Your Best" },
+    badge: { ar: "حافظ الوعد والقانون", en: "Keeper of the Promise & Law" },
+    law: [
+      { icon: "💎", text: { ar: "الصدق", en: "Honesty" },
+        explain: { ar: "الشبل يقول الحقيقة دائماً ولا يكذب أبداً.", en: "A Cub always tells the truth and never lies." },
+        example: { ar: "مثال اليوم: إذا كسرت شيئاً بالخطأ، اعترف به واعتذر.", en: "Today's example: if you break something by mistake, admit it and say sorry." } },
+      { icon: "🤝", text: { ar: "التعاون", en: "Cooperation" },
+        explain: { ar: "الشبل يعمل مع رفاقه يداً بيد لإنجاز المهمة.", en: "A Cub works hand in hand with friends to finish the task." },
+        example: { ar: "مثال اليوم: ساعد رفاقك في ترتيب قاعة الاجتماع.", en: "Today's example: help your friends tidy the meeting room." } },
+      { icon: "🆘", text: { ar: "المساعدة", en: "Helping" },
+        explain: { ar: "الشبل يساعد الناس في كل حين دون أن يُطلب منه.", en: "A Cub helps people at all times without being asked." },
+        example: { ar: "مثال اليوم: احمل حقيبة ثقيلة عن جار مسنّ.", en: "Today's example: carry a heavy bag for an elderly neighbour." } },
+      { icon: "🙏", text: { ar: "الاحترام", en: "Respect" },
+        explain: { ar: "الشبل يحترم والديه وقادته ورفاقه وكلامه مهذب.", en: "A Cub respects parents, leaders and friends, and speaks politely." },
+        example: { ar: "مثال اليوم: استمع لقائدك حتى ينهي كلامه دون مقاطعة.", en: "Today's example: listen to your leader until he finishes, without interrupting." } },
+      { icon: "🧹", text: { ar: "النظام", en: "Order" },
+        explain: { ar: "الشبل مرتّب في ملابسه وأدواته ومواعيده.", en: "A Cub is tidy with clothes, tools and time." },
+        example: { ar: "مثال اليوم: رتّب حقيبتك الكشفية قبل النوم.", en: "Today's example: pack your scout bag neatly before bed." } }
+    ],
+    quiz: [
+      { q: { ar: "ما شعار الأشبال؟", en: "What is the Cub motto?" },
+        options: { ar: ["أبذل الجهد", "كن مستعداً", "إلى الأمام"], en: ["Do Your Best", "Be Prepared", "Forward"] }, correct: 0,
+        why: { ar: "شعار الأشبال: «أبذل الجهد».", en: "The Cub motto is “Do Your Best”." } },
+      { q: { ar: "كم عدد بنود قانون الأشبال؟", en: "How many points are in the Cub Law?" },
+        options: { ar: ["عشرة", "خمسة", "ثلاثة"], en: ["Ten", "Five", "Three"] }, correct: 1,
+        why: { ar: "قانون الأشبال خمسة: الصدق، التعاون، المساعدة، الاحترام، النظام.", en: "The Cub Law has five: honesty, cooperation, helping, respect, order." } },
+      { q: { ar: "كسرت كوباً بالخطأ في البيت. ماذا يفعل الشبل؟", en: "You break a cup at home by mistake. What does a Cub do?" },
+        options: { ar: ["يخفيه", "يلوم أخاه", "يعترف ويعتذر"], en: ["Hides it", "Blames his brother", "Admits it and says sorry"] }, correct: 2,
+        why: { ar: "الصدق أول قانون الأشبال: الاعتراف والاعتذار.", en: "Honesty is the first Cub law: admit it and apologise." } },
+      { q: { ar: "في وعد الأشبال، يساعد الشبل الناس...", en: "In the Cub Promise, a Cub helps people..." },
+        options: { ar: ["في كل حين", "يوم الجمعة فقط", "عندما يطلب القائد"], en: ["At all times", "Only on Fridays", "Only when the leader asks"] }, correct: 0,
+        why: { ar: "الوعد: «وأن أساعد الناس في كل حين».", en: "The promise says: “to help people at all times”." } },
+      { q: { ar: "أيّ مما يلي من قانون الأشبال؟", en: "Which of these is in the Cub Law?" },
+        options: { ar: ["السرعة", "النظام", "القوة"], en: ["Speed", "Order", "Strength"] }, correct: 1,
+        why: { ar: "النظام خامس بنود قانون الأشبال.", en: "Order is the fifth point of the Cub Law." } }
+    ]
+  },
+  scouts: {
+    id: "scouts", icon: "⚜️", color: "#16a34a",
+    tab: { ar: "الكشاف", en: "Scouts" },
+    promiseTitle: { ar: "وعد الكشاف", en: "The Scout Promise" },
+    lawTitle: { ar: "قانون الكشاف", en: "The Scout Law" },
+    promise: {
+      ar: "أعد بأن أبذل جهدي في القيام بواجبي نحو الله ونحو الوطن وأن أساعد غيري وأن أخدم وأطبق قانون الكشاف",
+      en: "I promise to do my best to do my duty to God and to my country, to help others, and to serve and obey the Scout Law"
+    },
+    motto: { ar: "كن مستعداً", en: "Be Prepared" },
+    badge: { ar: "حافظ الوعد والقانون", en: "Keeper of the Promise & Law" },
+    law: [
+      { icon: "🤲", text: { ar: "شرف الكشاف موثوق به", en: "A Scout's honour is to be trusted" },
+        explain: { ar: "كلمة الكشاف وعدٌ لا يُخلف، والناس تثق به لأنه صادق دائماً.", en: "A Scout's word is a promise never broken; people trust him because he is always truthful." },
+        example: { ar: "مثال اليوم: إذا وعدت رفيقك بإحضار الحبل، أحضره في وقته.", en: "Today's example: if you promised to bring the rope, bring it on time." } },
+      { icon: "🇩🇿", text: { ar: "الكشاف مخلص لله ولوالديه ولوطنه ولرؤسائه ومرؤوسيه", en: "A Scout is loyal to God, to his parents, to his country, to his leaders and to those under him" },
+        explain: { ar: "الوفاء لله والوالدين والوطن والقادة والرفاق أساس حياة الكشاف.", en: "Loyalty to God, parents, country, leaders and companions is the basis of a Scout's life." },
+        example: { ar: "مثال اليوم: احترم علم بلادك ونشيده واعتنِ بوالديك.", en: "Today's example: honour your country's flag and anthem, and care for your parents." } },
+      { icon: "🛠️", text: { ar: "الكشاف نافع ويساعد الآخرين", en: "A Scout is useful and helps others" },
+        explain: { ar: "الكشاف يبحث كل يوم عن عمل صالح يقدمه لغيره.", en: "A Scout looks every day for a good deed to do for others." },
+        example: { ar: "مثال اليوم: ساعد زميلاً جديداً على فهم الدرس.", en: "Today's example: help a new classmate understand the lesson." } },
+      { icon: "🐦", text: { ar: "الكشاف حميد السجايا عطوف على الضعفاء رفيق بالحيوان", en: "A Scout is noble in character, kind to the weak and gentle with animals" },
+        explain: { ar: "أخلاق الكشاف حسنة، يحنو على الضعيف ولا يؤذي حيواناً.", en: "A Scout has good manners, is tender to the weak and never harms an animal." },
+        example: { ar: "مثال اليوم: ضع ماءً لطيور الحي في يوم حار.", en: "Today's example: put out water for the neighbourhood birds on a hot day." } },
+      { icon: "👬", text: { ar: "الكشاف أخ الكشاف وصديق الجميع", en: "A Scout is a brother to every Scout and a friend to all" },
+        explain: { ar: "كل كشاف في العالم أخوك، وكل إنسان يستحق صداقتك واحترامك.", en: "Every Scout in the world is your brother, and every person deserves your friendship and respect." },
+        example: { ar: "مثال اليوم: رحّب بكشاف زائر من فوج آخر وعرّفه برفاقك.", en: "Today's example: welcome a visiting Scout from another troop and introduce him to your friends." } },
+      { icon: "🌳", text: { ar: "الكشاف يحب النبات ويرى في الطبيعة قدرة الخالق", en: "A Scout loves plants and sees the Creator's power in nature" },
+        explain: { ar: "الطبيعة آية من آيات الله، والكشاف يحمي الشجر والنبات والماء.", en: "Nature is a sign of God; a Scout protects trees, plants and water." },
+        example: { ar: "مثال اليوم: اسقِ شجرة صغيرة ولا تقطع غصناً أخضر.", en: "Today's example: water a small tree and never cut a green branch." } },
+      { icon: "🧭", text: { ar: "الكشاف مطيع وثابت في أعماله", en: "A Scout is obedient and steadfast in his work" },
+        explain: { ar: "يطيع قادته ووالديه، ويكمل عمله حتى النهاية دون تردد.", en: "He obeys his leaders and parents, and finishes his work to the end without wavering." },
+        example: { ar: "مثال اليوم: أكمل مهمتك في الطليعة حتى آخرها.", en: "Today's example: finish your patrol task right to the end." } },
+      { icon: "😊", text: { ar: "الكشاف بشوش ويبتسم أمام الشدائد", en: "A Scout is cheerful and smiles in the face of hardship" },
+        explain: { ar: "الابتسامة سلاح الكشاف، لا يستسلم للصعوبات ولا يشتكي.", en: "A smile is the Scout's weapon; he does not give up or complain in difficulty." },
+        example: { ar: "مثال اليوم: إذا أُلغيت الرحلة بسبب المطر، اقترح نشاطاً داخل القاعة بابتسامة.", en: "Today's example: if rain cancels the hike, cheerfully suggest an indoor activity." } },
+      { icon: "💰", text: { ar: "الكشاف مقتصد ويحسن التدبير", en: "A Scout is thrifty and manages well" },
+        explain: { ar: "لا يبذّر ماله ولا ماءه ولا وقته، ويدّخر لما ينفعه وينفع غيره.", en: "He does not waste money, water or time, and saves for what benefits him and others." },
+        example: { ar: "مثال اليوم: أغلق الحنفية أثناء تنظيف أسنانك وادّخر جزءاً من مصروفك.", en: "Today's example: turn off the tap while brushing and save part of your pocket money." } },
+      { icon: "✨", text: { ar: "الكشاف طاهر السريرة والبدن طيب الأقوال كريم الفعال", en: "A Scout is pure in heart and body, good in speech and generous in deeds" },
+        explain: { ar: "قلبه نقي، بدنه نظيف، كلامه طيب، وأفعاله كريمة مع الجميع.", en: "His heart is pure, his body clean, his words kind and his deeds generous to all." },
+        example: { ar: "مثال اليوم: قل كلمة طيبة لرفيقك وشارك طعامك مع من نسي طعامه.", en: "Today's example: say a kind word to a friend and share your food with one who forgot his." } }
+    ],
+    quiz: [
+      { q: { ar: "ما شعار الكشاف؟", en: "What is the Scout motto?" },
+        options: { ar: ["أبذل الجهد", "كن مستعداً", "يداً بيد"], en: ["Do Your Best", "Be Prepared", "Hand in Hand"] }, correct: 1,
+        why: { ar: "شعار الكشاف: «كن مستعداً».", en: "The Scout motto is “Be Prepared”." } },
+      { q: { ar: "كم عدد بنود قانون الكشاف؟", en: "How many points are in the Scout Law?" },
+        options: { ar: ["خمسة", "سبعة", "عشرة"], en: ["Five", "Seven", "Ten"] }, correct: 2,
+        why: { ar: "قانون الكشاف عشرة بنود.", en: "The Scout Law has ten points." } },
+      { q: { ar: "أول بند في قانون الكشاف هو...", en: "The first point of the Scout Law is..." },
+        options: { ar: ["شرف الكشاف موثوق به", "الكشاف مقتصد", "الكشاف بشوش"], en: ["A Scout's honour is to be trusted", "A Scout is thrifty", "A Scout is cheerful"] }, correct: 0,
+        why: { ar: "يبدأ القانون بـ«شرف الكشاف موثوق به».", en: "The Law begins: “A Scout's honour is to be trusted”." } },
+      { q: { ar: "يرى الكشاف في الطبيعة...", en: "In nature, a Scout sees..." },
+        options: { ar: ["مكاناً للعب فقط", "قدرة الخالق", "لا شيء مهماً"], en: ["Just a place to play", "The Creator's power", "Nothing important"] }, correct: 1,
+        why: { ar: "البند السادس: «يحب النبات ويرى في الطبيعة قدرة الخالق».", en: "Point six: he “loves plants and sees the Creator's power in nature”." } },
+      { q: { ar: "في وعد الكشاف، يعد الكشاف بأن يساعد...", en: "In the Scout Promise, a Scout promises to help..." },
+        options: { ar: ["نفسه فقط", "قائده فقط", "غيره"], en: ["Only himself", "Only his leader", "Others"] }, correct: 2,
+        why: { ar: "الوعد: «وأن أساعد غيري وأن أخدم وأطبق قانون الكشاف».", en: "The promise: “to help others, and to serve and obey the Scout Law”." } }
+    ]
+  }
+};

@@ -13,7 +13,8 @@ vm.createContext(sandbox);
    "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js",
    "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
    "anthems-data.js", "tamim-data.js", "wilayas-data.js",
-   "encyclopedia-data.js", "club-data.js", "seasons-data.js", "story-data.js", "i18n.js"]
+   "encyclopedia-data.js", "club-data.js", "seasons-data.js", "story-data.js",
+   "promise-data.js", "i18n.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -715,7 +716,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v11")) fail("pwa: sw.js cache name must be tamim-game-v11");
+if (!swSrc.includes("tamim-game-v12")) fail("pwa: sw.js cache name must be tamim-game-v12");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -751,7 +752,7 @@ if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
     if (!appSrc.includes(needle))
       fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
   });
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v11 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v12 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 
@@ -1053,6 +1054,128 @@ if (!(i18nAll.en.storyFinalTitle || "").includes("Guardian of Scout Memory"))
 console.log("story: 6 chapters, 5 scenes + 2 decisions (2 choices) + " +
   "3-question quiz (pass>=2) each, medallion +50XP/+10 gems first " +
   "completion, Guardian title +200XP once, ar+en ok");
+
+
+/* ---- promise & law «الوعد والقانون»: cubs + scouts ---- */
+const promiseLaw = sandbox.window.PROMISE_LAW || {};
+const PROMISE_SPEC = {
+  cubs: {
+    tabAr: "الأشبال والزهرات", tabEn: "Cubs",
+    promiseAr: "أعد أن أبذل جهدي في القيام بواجبي نحو الله والوطن وأن أساعد الناس في كل حين وأن أعمل بقانون الأشبال",
+    mottoAr: "أبذل الجهد", mottoEn: "Do Your Best",
+    lawAr: ["الصدق", "التعاون", "المساعدة", "الاحترام", "النظام"]
+  },
+  scouts: {
+    tabAr: "الكشاف", tabEn: "Scouts",
+    promiseAr: "أعد بأن أبذل جهدي في القيام بواجبي نحو الله ونحو الوطن وأن أساعد غيري وأن أخدم وأطبق قانون الكشاف",
+    mottoAr: "كن مستعداً", mottoEn: "Be Prepared",
+    lawAr: [
+      "شرف الكشاف موثوق به",
+      "الكشاف مخلص لله ولوالديه ولوطنه ولرؤسائه ومرؤوسيه",
+      "الكشاف نافع ويساعد الآخرين",
+      "الكشاف حميد السجايا عطوف على الضعفاء رفيق بالحيوان",
+      "الكشاف أخ الكشاف وصديق الجميع",
+      "الكشاف يحب النبات ويرى في الطبيعة قدرة الخالق",
+      "الكشاف مطيع وثابت في أعماله",
+      "الكشاف بشوش ويبتسم أمام الشدائد",
+      "الكشاف مقتصد ويحسن التدبير",
+      "الكشاف طاهر السريرة والبدن طيب الأقوال كريم الفعال"
+    ]
+  }
+};
+["cubs", "scouts"].forEach((tab) => {
+  const d = promiseLaw[tab], spec = PROMISE_SPEC[tab];
+  if (!d) { fail(`promise: missing ${tab} tab data`); return; }
+  if (!d.tab || d.tab.ar !== spec.tabAr || d.tab.en !== spec.tabEn)
+    fail(`promise: ${tab} tab must be «${spec.tabAr}» / "${spec.tabEn}"`);
+  if (!d.promise || d.promise.ar !== spec.promiseAr)
+    fail(`promise: ${tab} Arabic promise text must match the spec word for word`);
+  if (!String((d.promise || {}).en || "").trim())
+    fail(`promise: ${tab} missing English promise`);
+  if (!d.motto || d.motto.ar !== spec.mottoAr || d.motto.en !== spec.mottoEn)
+    fail(`promise: ${tab} motto must be «${spec.mottoAr}» / "${spec.mottoEn}"`);
+  if (!d.badge || d.badge.ar !== "حافظ الوعد والقانون" ||
+      d.badge.en !== "Keeper of the Promise & Law")
+    fail(`promise: ${tab} badge must be «حافظ الوعد والقانون»`);
+  if (!d.icon || !/^#[0-9a-f]{6}$/i.test(d.color || ""))
+    fail(`promise: ${tab} missing icon/colour`);
+  if (!Array.isArray(d.law) || d.law.length !== spec.lawAr.length)
+    fail(`promise: ${tab} law must have ${spec.lawAr.length} points, got ${d.law && d.law.length}`);
+  (d.law || []).forEach((item, i) => {
+    if (!item.text || item.text.ar !== spec.lawAr[i])
+      fail(`promise: ${tab} law ${i + 1} Arabic text must match the spec word for word`);
+    if (!item.icon) fail(`promise: ${tab} law ${i + 1} missing icon`);
+    ["text", "explain", "example"].forEach((k) => {
+      if (!item[k] || !String(item[k].ar || "").trim() ||
+          !String(item[k].en || "").trim())
+        fail(`promise: ${tab} law ${i + 1} missing bilingual ${k}`);
+    });
+  });
+  if (!Array.isArray(d.quiz) || d.quiz.length !== 5)
+    fail(`promise: ${tab} quiz must have exactly 5 questions, got ${d.quiz && d.quiz.length}`);
+  (d.quiz || []).forEach((q, qi) => {
+    const where = `promise: ${tab} quiz ${qi}`;
+    ["ar", "en"].forEach((lng) => {
+      if (!q.q || !String(q.q[lng] || "").trim()) fail(`${where}: missing ${lng} question`);
+      if (!q.why || !String(q.why[lng] || "").trim()) fail(`${where}: missing ${lng} why`);
+      const opts = q.options && q.options[lng];
+      if (!Array.isArray(opts) || opts.length !== 3)
+        fail(`${where}: ${lng} options must be 3`);
+      else if (new Set(opts.map((o) => String(o).trim())).size !== opts.length)
+        fail(`${where}: duplicate ${lng} options`);
+    });
+    if (typeof q.correct !== "number" || q.correct < 0 || q.correct > 2)
+      fail(`${where}: invalid correct index ${q.correct}`);
+  });
+});
+["ensurePromiseLaw", "promiseDefaultTab", "promiseEntryCardHtml",
+ "renderPromise", "renderPromiseQuiz", "renderPromiseCeremony",
+ "finishPromiseQuiz", "checkPromiseReward", "promise-open", "promise-tab",
+ "promise-read", "promise-memorize", "promise-word", "promise-quiz-start",
+ "promise-check", "promise-ceremony-confirm", "p.promiseLaw",
+ "promiseLaw: {}"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle)) fail(`promise: app.js missing ${needle}`);
+  });
+if (!appSrc.includes('state.sectionId === "cubs" ? "cubs" : "scouts"'))
+  fail("promise: default tab must follow the player's section");
+if (!appSrc.includes("ui.correct >= 4"))
+  fail("promise: quiz pass mark must be 4/5");
+if (!appSrc.includes("rec.quizPassed && rec.ceremonyDate && !rec.rewarded") ||
+    !appSrc.includes("addXp(p, 50)"))
+  fail("promise: badge must grant +50 XP once per tab after quiz + ceremony");
+if (!appSrc.includes("ceremonyDate = new Date().toISOString().slice(0, 10)"))
+  fail("promise: ceremony must store its date");
+if (!appSrc.includes("speakText(readText"))
+  fail("promise: Tamim must read promise/law aloud via speakText");
+if ((appSrc.match(/promiseEntryCardHtml\(\)/g) || []).length < 3)
+  fail("promise: entry card must be wired on home and profile");
+if (!indexSrc.includes("js/promise-data.js"))
+  fail("promise: index.html missing promise-data.js script");
+if (!swSrc.includes('"./js/promise-data.js"'))
+  fail("promise: sw.js ASSETS missing ./js/promise-data.js");
+["ar", "en"].forEach((lng) => {
+  ["promiseTitle", "promiseSub", "promiseBannerSub", "promiseMotto",
+   "promiseRead", "promiseReadLaw", "promiseMemorize", "promiseMemorizeHint",
+   "promiseShowAll", "promiseHideAll", "promiseQuizTitle", "promiseQuizSub",
+   "promiseQuizStart", "promisePass", "promiseFail", "promiseScore",
+   "promiseBest", "promiseCeremonyBtn", "promiseCeremonyTitle",
+   "promiseCeremonyHint", "promiseCeremonyDone", "promiseCeremonyDate",
+   "promiseBadgeEarned", "promiseBadgeHint", "promiseReward", "promiseBack"]
+    .forEach((key) => {
+      if (!String((i18nAll[lng] || {})[key] || "").trim())
+        fail(`promise: i18n ${lng} missing ${key}`);
+    });
+});
+if (!(i18nAll.ar.promiseTitle || "").includes("الوعد والقانون"))
+  fail("promise: ar promiseTitle must be «الوعد والقانون»");
+if (!(i18nAll.en.promiseTitle || "").includes("Promise & Law"))
+  fail("promise: en promiseTitle must be 'Promise & Law'");
+if (!(i18nAll.ar.promiseCeremonyBtn || "").includes("أؤدي الوعد"))
+  fail("promise: ar ceremony button must be «أؤدي الوعد»");
+console.log("promise: cubs (5 law points) + scouts (10 law points), exact " +
+  "promise/law texts, mottoes, memorize mode, 5-question quiz (pass>=4) " +
+  "each, ceremony with stored date, Keeper badge +50XP once per tab, ar+en ok");
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

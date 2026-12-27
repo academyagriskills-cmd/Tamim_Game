@@ -22,6 +22,7 @@
   var WHISTLE_SIGNALS = window.WHISTLE_SIGNALS || [];
   var SEASONS = window.SEASONS || [];
   var STORY = window.STORY_CHAPTERS || [];
+  var PROMISE_LAW = window.PROMISE_LAW || {};
 
   /* ---------------- state ---------------- */
   function defaultProg() {
@@ -37,7 +38,8 @@
       patrol: null, patrolClaims: {}, certDates: {},
       scoutName: "", joinedAt: null,
       pack: { checked: {}, custom: [] }, weekStats: null, seasons: {},
-      story: { done: {}, rewarded: {}, finalRewarded: false }
+      story: { done: {}, rewarded: {}, finalRewarded: false },
+      promiseLaw: {}
     };
   }
   function loadState() {
@@ -74,6 +76,7 @@
       if (!p[k] || typeof p[k] !== "object") p[k] = {};
     });
     ensureStory(p);
+    ensurePromiseLaw(p);
     ensureLeague(p);
     ensureClub(p);
     regenHearts(p);
@@ -605,6 +608,276 @@
     return html;
   }
 
+  /* ---------------- promise & law «الوعد والقانون» ----------------
+     Cubs + Scouts tabs (js/promise-data.js), default tab by section.
+     Each tab: promise + motto + law items with icon, explanation and a
+     daily example (ar/en), Tamim read-aloud, memorize mode (words
+     hidden, tap to reveal), a 5-question quiz passed with 4+, and the
+     «أؤدي الوعد» ceremony storing the date. Passing the quiz AND
+     taking the ceremony earns the «حافظ الوعد والقانون» badge +50 XP
+     once per tab. State in p.promiseLaw so account sync carries it;
+     old saves simply gain the default shape. */
+  function ensurePromiseLaw(p) {
+    if (!p.promiseLaw || typeof p.promiseLaw !== "object") p.promiseLaw = {};
+    ["cubs", "scouts"].forEach(function (tab) {
+      if (!p.promiseLaw[tab] || typeof p.promiseLaw[tab] !== "object")
+        p.promiseLaw[tab] = { quizBest: 0, quizPassed: false,
+          ceremonyDate: null, rewarded: false };
+      var r = p.promiseLaw[tab];
+      if (typeof r.quizBest !== "number") r.quizBest = 0;
+      if (typeof r.quizPassed !== "boolean") r.quizPassed = false;
+      if (typeof r.rewarded !== "boolean") r.rewarded = false;
+    });
+    return p.promiseLaw;
+  }
+  function promiseDefaultTab() {
+    return state.sectionId === "cubs" ? "cubs" : "scouts";
+  }
+  function promiseUiState() {
+    if (!promiseUi) promiseUi = { tab: promiseDefaultTab(), memorize: false,
+      revealed: {}, phase: "learn", quizIdx: 0, selected: -1,
+      checked: false, correct: 0, result: null, badgeJustEarned: false };
+    if (!PROMISE_LAW[promiseUi.tab]) promiseUi.tab = promiseDefaultTab();
+    return promiseUi;
+  }
+  function promiseEntryCardHtml() {
+    if (!PROMISE_LAW.cubs || !PROMISE_LAW.scouts) return "";
+    var p = prog(), pl = ensurePromiseLaw(p);
+    var badges = (pl.cubs.rewarded ? 1 : 0) + (pl.scouts.rewarded ? 1 : 0);
+    return '<button class="anthems-banner promise-banner" data-action="promise-open">' +
+      '<span class="ico">✋</span><span class="txt"><b>' +
+      esc(t("promiseTitle")) + '</b><small>' + esc(t("promiseBannerSub")) +
+      ' · 🏅 ' + badges + '/2</small></span><span class="go">›</span></button>';
+  }
+  function promiseWordsHtml(text, prefix) {
+    var ui = promiseUiState();
+    return String(text).split(/\s+/).map(function (word, i) {
+      var key = prefix + ":" + i;
+      if (ui.memorize && !ui.revealed[key])
+        return '<button class="promise-word hidden" data-action="promise-word" ' +
+          'data-k="' + key + '" aria-label="word">' +
+          esc(word.replace(/[^\s]/g, "•")) + '</button>';
+      return '<span class="promise-word">' + esc(word) + '</span>';
+    }).join(" ");
+  }
+  function checkPromiseReward(p, tab) {
+    var rec = ensurePromiseLaw(p)[tab];
+    if (rec.quizPassed && rec.ceremonyDate && !rec.rewarded) {
+      rec.rewarded = true;
+      addXp(p, 50);
+      touchStreak(p);
+      return true;
+    }
+    return false;
+  }
+  function renderPromise() {
+    var ui = promiseUiState();
+    var data = PROMISE_LAW[ui.tab];
+    var p = prog(), rec = ensurePromiseLaw(p)[ui.tab];
+    var html = topbar() + '<div class="main">' +
+      '<h2 class="center">✋ ' + esc(t("promiseTitle")) + '</h2>' +
+      '<p class="muted center">' + esc(t("promiseSub")) + '</p>' +
+      '<div class="promise-tabs">';
+    ["cubs", "scouts"].forEach(function (tab) {
+      var d = PROMISE_LAW[tab], r = ensurePromiseLaw(p)[tab];
+      html += '<button class="promise-tab' + (ui.tab === tab ? " active" : "") +
+        '" data-action="promise-tab" data-id="' + tab + '">' + d.icon + ' ' +
+        esc(L(d.tab)) + (r.rewarded ? ' 🏅' : '') + '</button>';
+    });
+    html += '</div>';
+    if (ui.phase === "quiz") html += renderPromiseQuiz(data);
+    else if (ui.phase === "ceremony" || ui.phase === "ceremony-done")
+      html += renderPromiseCeremony(data, rec);
+    else {
+      html += '<div class="promise-card" style="border-color:' + data.color + '">' +
+        '<div class="promise-card-head" style="background:linear-gradient(135deg,' +
+        data.color + ',' + data.color + 'bb)"><span class="ico">' + data.icon +
+        '</span><span class="txt"><span class="t">' + esc(L(data.promiseTitle)) +
+        '</span><span class="s">' + esc(t("promiseMotto")) + ': «' +
+        esc(L(data.motto)) + '»</span></span></div>' +
+        '<p class="promise-text">' + promiseWordsHtml(L(data.promise), "promise") +
+        '</p><div class="voice-toolbar">' +
+        '<button class="voice-btn" data-action="promise-read" data-what="promise">🔊 ' +
+        esc(t("promiseRead")) + '</button>' +
+        '<button class="voice-btn voice-stop-btn" data-action="voice-stop" ' +
+        'aria-label="' + esc(t("stopSpeaking")) + '" title="' +
+        esc(t("stopSpeaking")) + '">⏹</button></div>' +
+        (voiceMsg ? '<div class="voice-msg">' + esc(voiceMsg) + '</div>' : '') +
+        '</div>';
+      html += '<div class="promise-tools">' +
+        '<button class="btn small' + (ui.memorize ? "" : " secondary") +
+        '" data-action="promise-memorize">🧠 ' + esc(t("promiseMemorize")) +
+        (ui.memorize ? ' ✓' : '') + '</button>';
+      if (ui.memorize)
+        html += '<button class="btn small secondary" data-action="promise-show-all">' +
+          esc(t("promiseShowAll")) + '</button>' +
+          '<button class="btn small secondary" data-action="promise-hide-all">' +
+          esc(t("promiseHideAll")) + '</button>';
+      html += '</div>';
+      if (ui.memorize)
+        html += '<p class="muted center">' + esc(t("promiseMemorizeHint")) + '</p>';
+      html += '<h3 class="promise-law-title">📜 ' + esc(L(data.lawTitle)) +
+        ' (' + data.law.length + ')</h3>' +
+        '<div class="voice-toolbar"><button class="voice-btn" ' +
+        'data-action="promise-read" data-what="law">🔊 ' +
+        esc(t("promiseReadLaw")) + '</button></div>' +
+        '<div class="promise-law-list">';
+      data.law.forEach(function (item, i) {
+        html += '<div class="promise-law-item"><div class="promise-law-head">' +
+          '<span class="promise-law-num" style="background:' + data.color + '">' +
+          (i + 1) + '</span><span class="promise-law-ico">' + item.icon +
+          '</span><span class="promise-law-text">' +
+          promiseWordsHtml(L(item.text), "law" + i) + '</span>' +
+          '<button class="voice-btn promise-item-read" data-action="promise-read" ' +
+          'data-what="item" data-i="' + i + '" aria-label="' +
+          esc(t("promiseRead")) + '">🔊</button></div>';
+        if (!ui.memorize)
+          html += '<p class="promise-explain">' + esc(L(item.explain)) + '</p>' +
+            '<p class="promise-example">' + esc(L(item.example)) + '</p>';
+        html += '</div>';
+      });
+      html += '</div>';
+      /* badge checklist + quiz + ceremony */
+      html += '<div class="promise-badge-card">' +
+        '<div class="promise-badge-ico">' + (rec.rewarded ? "🏅" : "🔒") + '</div>' +
+        '<b>' + esc(L(data.badge)) + '</b>' +
+        '<p class="muted">' + esc(t("promiseBadgeHint")) + '</p>' +
+        '<p>' + (rec.quizPassed ? "✅" : "⬜") + ' ' +
+        esc(t("promiseQuizTitle")) +
+        (rec.quizBest ? ' · ' + esc(t("promiseBest")) + ': ' + rec.quizBest +
+          '/' + data.quiz.length : '') + '<br>' +
+        (rec.ceremonyDate ? "✅" : "⬜") + ' ' + esc(t("promiseCeremonyBtn")) +
+        (rec.ceremonyDate ? ' · ' + esc(t("promiseCeremonyDate")) + ': ' +
+          esc(rec.ceremonyDate) : '') + '</p>' +
+        (rec.rewarded ? '<p><b>' + esc(t("promiseBadgeEarned")) + '</b></p>' : '') +
+        '<div class="row-btns promise-action-btns">' +
+        '<button class="btn" data-action="promise-quiz-start" style="background:' +
+        data.color + '">🧠 ' + esc(t("promiseQuizStart")) + '</button>' +
+        '<button class="btn secondary" data-action="promise-ceremony">✋ ' +
+        esc(t("promiseCeremonyBtn")) + '</button></div></div>';
+    }
+    html += creditFooterHtml() + '</div>' + bottomNav();
+    return html;
+  }
+  function renderPromiseQuiz(data) {
+    var ui = promiseUiState();
+    if (ui.phase === "quiz" && ui.result) return renderPromiseQuizResult(data);
+    var q = data.quiz[ui.quizIdx];
+    var html = '<p class="muted" style="font-weight:700">🧠 ' +
+      esc(t("promiseQuizTitle")) + ' — ' +
+      esc(t("questionOf").replace("{a}", ui.quizIdx + 1)
+        .replace("{b}", data.quiz.length)) + '</p>' +
+      '<div style="display:flex;gap:10px;align-items:flex-start">' +
+      mascot(64) + '<div class="question" style="flex:1">' +
+      esc(L(q.q)) + '</div></div><div class="options">';
+    q.options[lang()].forEach(function (opt, i) {
+      var cls = "option";
+      if (ui.checked && i === q.correct) cls += " correct";
+      else if (ui.checked && i === ui.selected) cls += " wrong";
+      else if (i === ui.selected) cls += " selected";
+      html += '<button class="' + cls + '" data-action="promise-option" data-i="' +
+        i + '" data-letter="' + optionLetter(i) + '"' +
+        (ui.checked ? " disabled" : "") + '>' + esc(opt) + '</button>';
+    });
+    html += '</div>';
+    if (!ui.checked) {
+      html += '<div style="margin-top:20px"><button class="btn" ' +
+        'data-action="promise-check"' + (ui.selected < 0 ? " disabled" : "") +
+        '>' + esc(t("check")) + '</button></div>';
+    } else {
+      var wasCorrect = ui.selected === q.correct;
+      html += '<div class="feedback ' + (wasCorrect ? "good" : "bad") + '">' +
+        '<div class="headline">' +
+        (wasCorrect ? "✅ " + esc(t("correct")) : "❌ " + esc(t("wrong"))) +
+        '</div>';
+      if (!wasCorrect)
+        html += '<div class="correct-answer">' + esc(t("correctAnswerIs")) +
+          ' ' + esc(q.options[lang()][q.correct]) + '</div>' + whyCard(L(q.why));
+      html += '<button class="btn" data-action="promise-quiz-continue">' +
+        esc(t("continueBtn")) + '</button></div>';
+    }
+    return html;
+  }
+  function finishPromiseQuiz() {
+    var ui = promiseUiState(), data = PROMISE_LAW[ui.tab];
+    var p = prog(), rec = ensurePromiseLaw(p)[ui.tab];
+    var pass = ui.correct >= 4;
+    if (ui.correct > rec.quizBest) rec.quizBest = ui.correct;
+    var badge = false;
+    if (pass) {
+      rec.quizPassed = true;
+      badge = checkPromiseReward(p, ui.tab);
+      touchStreak(p);
+      sound(badge ? "complete" : "chest");
+      tamimReact("badge", "happy");
+    } else sound("pop");
+    save();
+    ui.result = { pass: pass, score: ui.correct, badge: badge };
+    render();
+  }
+  function renderPromiseQuizResult(data) {
+    var ui = promiseUiState(), r = ui.result;
+    var html = '<div class="story-result center">' +
+      '<div class="story-result-medallion">' + (r.pass ? "🏅" : "💪") + '</div>' +
+      '<h2>' + esc(r.pass ? t("promisePass") : t("promiseFail")) + '</h2>' +
+      '<p class="muted">' + esc(t("promiseScore")) + ': ' + r.score + '/' +
+      data.quiz.length + '</p>';
+    if (r.badge) html += '<p><b>' + esc(t("promiseBadgeEarned")) + '</b></p>';
+    else if (r.pass) html += '<p class="muted">' + esc(t("promiseBadgeHint")) + '</p>';
+    html += '<div class="row-btns story-result-btns">';
+    if (!r.pass)
+      html += '<button class="btn" data-action="promise-quiz-start" style="background:' +
+        data.color + '">🔁 ' + esc(t("storyRetryQuiz")) + '</button>';
+    html += '<button class="btn secondary" data-action="promise-back">✋ ' +
+      esc(t("promiseBack")) + '</button></div></div>';
+    return html;
+  }
+  function renderPromiseCeremony(data, rec) {
+    var ui = promiseUiState();
+    var done = ui.phase === "ceremony-done";
+    var confetti = "";
+    if (done) {
+      var pieces = ["🎉", "✨", "⚜️", "🎊", "⭐", "💚", "🤍", "❤️"];
+      confetti = '<div class="promise-confetti" aria-hidden="true">' +
+        pieces.concat(pieces).map(function (c, i) {
+          return '<span style="inset-inline-start:' + (4 + i * 6) +
+            '%;animation-delay:' + (i * 0.12) + 's">' + c + '</span>';
+        }).join("") + '</div>';
+    }
+    var html = '<div class="promise-ceremony center">' + confetti +
+      '<div class="promise-salute">' + tamimCharHtml() +
+      '<span class="promise-salute-hand">✋</span></div>' +
+      '<h2>' + esc(done ? t("promiseCeremonyDone") : t("promiseCeremonyTitle")) +
+      '</h2>';
+    if (!done)
+      html += '<p class="muted">' + esc(t("promiseCeremonyHint")) + '</p>';
+    html += '<div class="promise-card" style="border-color:' + data.color + '">' +
+      '<p class="promise-text big">«' + esc(L(data.promise)) + '»</p>' +
+      '<p class="promise-motto-line">' + data.icon + ' ' +
+      esc(t("promiseMotto")) + ': <b>«' + esc(L(data.motto)) + '»</b></p></div>' +
+      '<div class="voice-toolbar">' +
+      '<button class="voice-btn" data-action="promise-read" data-what="promise">🔊 ' +
+      esc(t("promiseRead")) + '</button></div>';
+    if (done) {
+      if (rec.ceremonyDate)
+        html += '<p class="muted">' + esc(t("promiseCeremonyDate")) + ': ' +
+          esc(rec.ceremonyDate) + '</p>';
+      if (ui.badgeJustEarned)
+        html += '<p><b>' + esc(t("promiseBadgeEarned")) + '</b></p>';
+      else if (!rec.rewarded)
+        html += '<p class="muted">' + esc(t("promiseBadgeHint")) + '</p>';
+      html += '<button class="btn" data-action="promise-back">✋ ' +
+        esc(t("promiseBack")) + '</button>';
+    } else {
+      html += '<button class="btn promise-ceremony-confirm" ' +
+        'data-action="promise-ceremony-confirm" style="background:' + data.color +
+        '">✋ ' + esc(t("promiseCeremonyBtn")) + '</button>' +
+        '<div style="margin-top:12px"><button class="btn secondary" ' +
+        'data-action="promise-back">' + esc(t("back")) + '</button></div>';
+    }
+    return html + '</div>';
+  }
+
   /* ---------------- promotion path «طريق الترقية» ----------------
      Ladder cubs→scouts→advanced→rovers→leaders. A scout starts in the
      section they first choose; sections above the highest unlocked one
@@ -992,6 +1265,7 @@
   var toolMsg = null;    // status message on a camp tool screen
   var seasonMsg = null;  // status/reward message on the seasons screen
   var storySession = null; // active «رحلة الكشاف عبر الزمن» chapter session
+  var promiseUi = null; // «الوعد والقانون» tab/memorize/quiz/ceremony state
   /* «تميم الكشاف» floating assistant session state (prefs persist in
      state.tamim; mood/bubble/menu are per-session only). */
   var tamim = { side: "a", facing: "right", mood: "idle", moodUntil: 0,
@@ -1031,7 +1305,7 @@
     ];
     var html = '<nav class="bottomnav">';
     var navView = ["anthems", "anthem", "map", "wilaya", "encyclopedia", "enc-entry",
-      "patrol", "certs", "cert", "tools", "tool", "seasons", "story", "story-play"]
+      "patrol", "certs", "cert", "tools", "tool", "seasons", "story", "story-play", "promise"]
       .indexOf(view) !== -1 ? "activities" : view;
     items.forEach(function (it) {
       html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (navView === it[0] ? "active" : "") + '">' +
@@ -1103,6 +1377,7 @@
     html += dailyCard();
     html += seasonEntryCardHtml();
     html += storyEntryCardHtml();
+    html += promiseEntryCardHtml();
     html += promotionCardHtml();
     html += installBannerHtml(false);
     if (p.mistakes.length > 0) {
@@ -1607,7 +1882,7 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + seasonEntryCardHtml() + storyEntryCardHtml() + promotionCardHtml() +
+      '</div>' + seasonEntryCardHtml() + storyEntryCardHtml() + promiseEntryCardHtml() + promotionCardHtml() +
       (window.TAMIM_AUTH ? window.TAMIM_AUTH.cardHtml() : "") +
       voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
@@ -4081,6 +4356,7 @@
     else if (view === "seasons") app.innerHTML = renderSeasons();
     else if (view === "story") app.innerHTML = renderStory();
     else if (view === "story-play") app.innerHTML = renderStoryPlay();
+    else if (view === "promise") app.innerHTML = renderPromise();
     if (!keepScroll) window.scrollTo(0, 0);
     tamimOnRender(prevView);
     tamim.lastView = view;
@@ -4231,6 +4507,126 @@
         if (storySession.quizIdx >= cCh.quiz.length) finishStoryQuiz();
         else render();
         break;
+      }
+      case "promise-open":
+        stopAnthemAudio(); stopTools();
+        promiseUi = null; promiseUiState();
+        view = "promise"; sound("click"); render(); break;
+      case "promise-tab": {
+        stopSpeech();
+        var pUi = promiseUiState();
+        pUi.tab = el.getAttribute("data-id");
+        pUi.phase = "learn"; pUi.revealed = {}; pUi.result = null;
+        pUi.badgeJustEarned = false;
+        sound("click"); render(); break;
+      }
+      case "promise-read": {
+        voiceMsg = null;
+        var rUi = promiseUiState(), rData = PROMISE_LAW[rUi.tab];
+        var what = el.getAttribute("data-what");
+        var readText = L(rData.promise);
+        if (what === "law")
+          readText = rData.law.map(function (item, i) {
+            return (i + 1) + ". " + L(item.text);
+          }).join(". ");
+        else if (what === "item") {
+          var rItem = rData.law[Number(el.getAttribute("data-i"))];
+          if (rItem) readText = L(rItem.text) + ". " + L(rItem.explain);
+        }
+        speakText(readText, { force: true, bubble: false, mood: "think" });
+        if (voiceMsg) render(true); else renderTamim();
+        break;
+      }
+      case "promise-memorize": {
+        var mUi = promiseUiState();
+        mUi.memorize = !mUi.memorize;
+        if (mUi.memorize) mUi.revealed = {};
+        sound("click"); render(true); break;
+      }
+      case "promise-word": {
+        var wUi = promiseUiState();
+        wUi.revealed[el.getAttribute("data-k")] = true;
+        sound("pop"); render(true); break;
+      }
+      case "promise-show-all": {
+        var sUi = promiseUiState(), sData = PROMISE_LAW[sUi.tab];
+        L(sData.promise).split(/\s+/).forEach(function (w, i) {
+          sUi.revealed["promise:" + i] = true;
+        });
+        sData.law.forEach(function (item, li) {
+          L(item.text).split(/\s+/).forEach(function (w, i) {
+            sUi.revealed["law" + li + ":" + i] = true;
+          });
+        });
+        sound("click"); render(true); break;
+      }
+      case "promise-hide-all":
+        promiseUiState().revealed = {};
+        sound("click"); render(true); break;
+      case "promise-quiz-start": {
+        stopSpeech();
+        var qUi = promiseUiState();
+        qUi.phase = "quiz"; qUi.quizIdx = 0; qUi.selected = -1;
+        qUi.checked = false; qUi.correct = 0; qUi.result = null;
+        sound("click"); render(); break;
+      }
+      case "promise-option": {
+        var oUi = promiseUiState();
+        if (oUi.phase === "quiz" && !oUi.checked && !oUi.result) {
+          oUi.selected = Number(el.getAttribute("data-i"));
+          sound("click"); render(true);
+        }
+        break;
+      }
+      case "promise-check": {
+        var cUi = promiseUiState();
+        if (cUi.phase !== "quiz" || cUi.checked || cUi.selected < 0 ||
+            cUi.result) break;
+        stopSpeech();
+        var cQ = PROMISE_LAW[cUi.tab].quiz[cUi.quizIdx];
+        cUi.checked = true;
+        if (cUi.selected === cQ.correct) {
+          cUi.correct++;
+          sound("correct"); tamimReact("correct", "happy");
+        } else { sound("wrong"); tamimReact("wrong", "sad"); }
+        render(true); break;
+      }
+      case "promise-quiz-continue": {
+        var nUi = promiseUiState();
+        if (nUi.phase !== "quiz" || nUi.result) break;
+        stopSpeech();
+        nUi.quizIdx++; nUi.selected = -1; nUi.checked = false;
+        if (nUi.quizIdx >= PROMISE_LAW[nUi.tab].quiz.length)
+          finishPromiseQuiz();
+        else render();
+        break;
+      }
+      case "promise-ceremony": {
+        stopSpeech();
+        var ceUi = promiseUiState();
+        ceUi.phase = "ceremony"; ceUi.badgeJustEarned = false;
+        sound("click"); render();
+        speakText(L(PROMISE_LAW[ceUi.tab].promise),
+          { bubble: false, quiet: true });
+        break;
+      }
+      case "promise-ceremony-confirm": {
+        if (!p) break;
+        var cfUi = promiseUiState();
+        var cfRec = ensurePromiseLaw(p)[cfUi.tab];
+        if (!cfRec.ceremonyDate)
+          cfRec.ceremonyDate = new Date().toISOString().slice(0, 10);
+        cfUi.badgeJustEarned = checkPromiseReward(p, cfUi.tab);
+        cfUi.phase = "ceremony-done";
+        touchStreak(p); save();
+        sound("complete"); tamimReact("badge", "happy");
+        render(); break;
+      }
+      case "promise-back": {
+        stopSpeech();
+        var bUi = promiseUiState();
+        bUi.phase = "learn"; bUi.result = null; bUi.badgeJustEarned = false;
+        sound("click"); render(); break;
       }
       case "promo-go-next": {
         var nx = SECTIONS[sectionIndex(state.sectionId) + 1];

@@ -1073,3 +1073,54 @@ select.search-input{appearance:none;-webkit-appearance:none}
 .story-result-medallion{font-size:88px;line-height:1.2;filter:drop-shadow(0 8px 10px rgba(0,0,0,.22))}
 .story-reward-grid{max-width:340px;margin:14px auto}
 .story-result-btns{flex-direction:column;gap:12px;margin-top:18px}
+
+/* «الوعد والقانون» promise & law */
+.promise-banner{background:linear-gradient(135deg,#0f766e,#16a34a)}
+.promise-tabs{display:flex;gap:10px;margin:14px 0}
+.promise-tab{flex:1;padding:13px 8px;border-radius:16px;border:2px solid var(--border);
+  border-bottom-width:5px;background:#fff;font-size:16px;font-weight:900;cursor:pointer;
+  font-family:inherit;color:inherit}
+.promise-tab.active{background:#dcfce7;border-color:#16a34a;color:var(--green-dark)}
+.promise-card{background:#fff;border:2px solid var(--border);border-bottom-width:5px;
+  border-radius:var(--radius);overflow:hidden;margin:8px 0 14px;text-align:start}
+.promise-card-head{display:flex;align-items:center;gap:12px;color:#fff;padding:14px 16px}
+.promise-card-head .ico{font-size:38px;line-height:1}
+.promise-card-head .txt{display:flex;flex-direction:column;gap:2px}
+.promise-card-head .t{font-size:19px;font-weight:900}
+.promise-card-head .s{font-size:13.5px;font-weight:700;opacity:.95}
+.promise-text{font-size:19px;font-weight:800;line-height:2;padding:16px 18px 6px;margin:0;text-align:center}
+.promise-text.big{font-size:21px}
+.promise-card .voice-toolbar{justify-content:center;padding-bottom:14px}
+.promise-tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.promise-word{font:inherit;color:inherit}
+button.promise-word.hidden{background:#fef3c7;border:2px dashed #f59e0b;border-radius:10px;
+  padding:1px 8px;cursor:pointer;font-weight:800;letter-spacing:2px}
+.promise-law-title{margin:18px 0 6px}
+.promise-law-list{display:flex;flex-direction:column;gap:12px;margin:10px 0}
+.promise-law-item{background:#fff;border:2px solid var(--border);border-bottom-width:5px;
+  border-radius:var(--radius);padding:14px 16px}
+.promise-law-head{display:flex;align-items:center;gap:10px}
+.promise-law-num{flex:none;width:30px;height:30px;border-radius:50%;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:900}
+.promise-law-ico{font-size:26px;line-height:1}
+.promise-law-text{flex:1;font-size:17px;font-weight:900;line-height:1.7}
+.promise-item-read{flex:none}
+.promise-explain{margin:10px 0 0;line-height:1.75}
+.promise-example{margin:6px 0 0;line-height:1.75;color:var(--green-dark);font-weight:700}
+.promise-badge-card{background:#fffbeb;border:2px solid #f59e0b;border-bottom-width:5px;
+  border-radius:var(--radius);padding:18px 16px;margin:16px 0;text-align:center;line-height:1.8}
+.promise-badge-ico{font-size:54px;line-height:1.2}
+.promise-action-btns{flex-direction:column;gap:12px;margin-top:14px}
+.promise-ceremony{position:relative;padding:10px 0 20px;overflow:hidden}
+.promise-salute{position:relative;display:inline-block}
+.promise-salute-hand{position:absolute;inset-inline-end:-34px;top:6px;font-size:44px;
+  animation:promise-salute-wave 1.2s ease-in-out infinite alternate}
+@keyframes promise-salute-wave{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+.promise-motto-line{text-align:center;font-size:17px;padding:0 16px 14px;margin:0}
+.promise-ceremony .voice-toolbar{justify-content:center}
+.promise-ceremony-confirm{margin-top:16px;font-size:19px;padding:15px 30px}
+.promise-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.promise-confetti span{position:absolute;top:-40px;font-size:26px;
+  animation:promise-confetti-fall 2.6s ease-in infinite}
+@keyframes promise-confetti-fall{0%{transform:translateY(0) rotate(0);opacity:1}
+  100%{transform:translateY(560px) rotate(320deg);opacity:0}}
