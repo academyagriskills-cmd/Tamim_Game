@@ -21,6 +21,7 @@
   var PACKING_ITEMS = window.PACKING_ITEMS || [];
   var WHISTLE_SIGNALS = window.WHISTLE_SIGNALS || [];
   var SEASONS = window.SEASONS || [];
+  var STORY = window.STORY_CHAPTERS || [];
 
   /* ---------------- state ---------------- */
   function defaultProg() {
@@ -35,7 +36,8 @@
       wilayas: {}, wilayaRegions: {}, encRead: {}, encFav: {},
       patrol: null, patrolClaims: {}, certDates: {},
       scoutName: "", joinedAt: null,
-      pack: { checked: {}, custom: [] }, weekStats: null, seasons: {}
+      pack: { checked: {}, custom: [] }, weekStats: null, seasons: {},
+      story: { done: {}, rewarded: {}, finalRewarded: false }
     };
   }
   function loadState() {
@@ -71,6 +73,7 @@
     ["wilayas", "wilayaRegions", "encRead", "encFav", "seasons"].forEach(function (k) {
       if (!p[k] || typeof p[k] !== "object") p[k] = {};
     });
+    ensureStory(p);
     ensureLeague(p);
     ensureClub(p);
     regenHearts(p);
@@ -262,6 +265,344 @@
       queue: shuffle(pool).slice(0, 5), idx: 0, selected: -1, checked: false,
       correctFirst: 0, total: 5, answered: 0 };
     view = "lesson"; sound("click"); render();
+  }
+
+  /* ---------------- interactive history story «رحلة الكشاف عبر الزمن» ----------------
+     6 sequential chapters (js/story-data.js): Tamim narrates 5 scene
+     cards, 2 decision points (both choices acceptable, no punishment),
+     then a 3-question quiz passed with 2+ correct and no hearts lost.
+     First completion: chapter medallion +50 XP +10 gems; finishing all
+     6 grants the title «حارس الذاكرة الكشفية» +200 XP once. Progress
+     lives in the section progress (p.story) so scout-account sync
+     carries it; old saves simply gain the default shape. */
+  function ensureStory(p) {
+    if (!p.story || typeof p.story !== "object")
+      p.story = { done: {}, rewarded: {}, finalRewarded: false };
+    if (!p.story.done || typeof p.story.done !== "object") p.story.done = {};
+    if (!p.story.rewarded || typeof p.story.rewarded !== "object")
+      p.story.rewarded = {};
+    if (typeof p.story.finalRewarded !== "boolean")
+      p.story.finalRewarded = false;
+    return p.story;
+  }
+  function storyChapterById(id) {
+    for (var i = 0; i < STORY.length; i++) if (STORY[i].id === id) return STORY[i];
+    return null;
+  }
+  function storyChapterIndex(id) {
+    for (var i = 0; i < STORY.length; i++) if (STORY[i].id === id) return i;
+    return -1;
+  }
+  function storyDoneCount(p) {
+    var st = ensureStory(p);
+    return STORY.filter(function (ch) { return !!st.done[ch.id]; }).length;
+  }
+  function storyUnlocked(p, idx) {
+    if (idx <= 0) return true;
+    var st = ensureStory(p);
+    return !!st.done[STORY[idx - 1].id] || !!st.done[STORY[idx].id];
+  }
+  function storyEntryCardHtml() {
+    if (!STORY.length) return "";
+    var p = prog(), done = storyDoneCount(p);
+    var sub = done >= STORY.length
+      ? "🏅 " + t("storyFinalTitle") + " · " + done + "/" + STORY.length
+      : t("storyBannerSub") + " · " + done + "/" + STORY.length;
+    return '<button class="anthems-banner story-banner" data-action="story-open">' +
+      '<span class="ico">🕰️</span><span class="txt"><b>' +
+      esc(t("storyTitle")) + '</b><small>' + esc(sub) + '</small></span>' +
+      '<span class="go">›</span></button>';
+  }
+  function renderStory() {
+    var p = prog(), st = ensureStory(p), done = storyDoneCount(p);
+    var html = topbar() + '<div class="main">' +
+      '<h2 class="center">🕰️ ' + esc(t("storyTitle")) + '</h2>' +
+      '<p class="muted center">' + esc(t("storySub")) + '</p>' +
+      '<div class="season-progress-row story-progress-row"><span>' +
+      esc(t("storyProgress")) + ' ' + done + '/' + STORY.length +
+      '</span><span class="unit-progress"><i style="width:' +
+      Math.round(done / STORY.length * 100) +
+      '%;background:#7c3aed"></i></span></div>';
+    if (done >= STORY.length)
+      html += '<div class="story-final-banner">🏅 <b>' +
+        esc(t("storyFinalTitle")) + '</b><br><small>' +
+        esc(t("storyFinalSub")) + '</small></div>';
+    html += '<div class="story-timeline">';
+    STORY.forEach(function (ch, i) {
+      var unlocked = storyUnlocked(p, i), isDone = !!st.done[ch.id];
+      html += '<div class="story-chapter' + (isDone ? " done" : "") +
+        (unlocked ? "" : " locked") + '" style="border-color:' + ch.color + '">' +
+        '<div class="story-chapter-head" style="background:linear-gradient(135deg,' +
+        ch.color + ',' + ch.color + 'bb)">' +
+        '<span class="ico">' + (unlocked ? ch.icon : "🔒") + '</span>' +
+        '<span class="txt"><span class="t">' + esc(t("storyChapter")) + ' ' +
+        (i + 1) + ' · ' + esc(L(ch.title)) + '</span>' +
+        '<span class="s">' + esc(L(ch.year)) + '</span></span>' +
+        '<span class="story-medallion-chip" title="' +
+        esc(t("storyMedallion")) + '">' +
+        (isDone ? ch.medallion.icon : "🔒") + '</span></div>' +
+        '<p class="story-desc">' + esc(L(ch.desc)) + '</p>' +
+        '<p class="story-medallion-line">' + ch.medallion.icon + ' ' +
+        esc(t("storyMedallion")) + ': <b>' + esc(L(ch.medallion.name)) +
+        '</b>' + (isDone ? ' ✓' : '') + '</p>';
+      if (unlocked)
+        html += '<button class="btn small story-start-btn" data-action="story-start" ' +
+          'data-id="' + ch.id + '" style="background:' + ch.color + '">' +
+          (isDone ? "🔁 " + esc(t("storyReplay"))
+                  : "▶️ " + esc(t("storyStart"))) + '</button>' +
+          (isDone ? '<p class="muted center story-done-note">' +
+            esc(t("storyDone")) + '</p>' : '');
+      else
+        html += '<p class="muted">🔒 ' + esc(t("storyLocked")) + '</p>';
+      html += '</div>';
+    });
+    html += '</div>' + creditFooterHtml() + '</div>' + bottomNav();
+    return html;
+  }
+  /* Step list for a chapter: scenes with the 2 decisions interleaved,
+     then the quiz intro. */
+  function storySteps(ch) {
+    var steps = [];
+    ch.scenes.forEach(function (scene, i) {
+      steps.push({ type: "scene", i: i });
+      if (i === 1 && ch.decisions[0]) steps.push({ type: "decision", i: 0 });
+      if (i === ch.scenes.length - 2 && ch.decisions[1])
+        steps.push({ type: "decision", i: 1 });
+    });
+    steps.push({ type: "quiz-intro", i: 0 });
+    return steps;
+  }
+  function startStoryChapter(id) {
+    var ch = storyChapterById(id);
+    if (!ch) return;
+    var p = prog();
+    if (!storyUnlocked(p, storyChapterIndex(id))) {
+      sound("wrong");
+      toastModal("🔒 " + t("storyTitle"), t("storyLocked"));
+      return;
+    }
+    stopAnthemAudio(); stopTools();
+    storySession = { chapterId: id, step: 0, phase: "story",
+      decisionChoice: -1, quizIdx: 0, selected: -1, checked: false,
+      correct: 0, result: null };
+    view = "story-play"; sound("click"); render();
+    speakStoryCurrent();
+  }
+  /* Tamim narrates the current scene / decision prompt aloud, through
+     the existing voice (respects voice on/off, sound and rate). */
+  function speakStoryCurrent() {
+    if (!storySession || storySession.phase !== "story") return;
+    var ch = storyChapterById(storySession.chapterId);
+    if (!ch) return;
+    var step = storySteps(ch)[storySession.step];
+    if (!step) return;
+    if (step.type === "scene")
+      speakText(L(ch.scenes[step.i].text), { bubble: false, quiet: true });
+    else if (step.type === "decision" && storySession.decisionChoice < 0)
+      speakText(L(ch.decisions[step.i].prompt), { bubble: false, quiet: true });
+  }
+  function storyProgressPct(ch) {
+    var total = storySteps(ch).length + ch.quiz.length;
+    var at = storySession.phase === "result" ? total
+      : storySession.phase === "quiz"
+        ? storySteps(ch).length + storySession.quizIdx
+        : storySession.step;
+    return Math.round(at / total * 100);
+  }
+  function renderStoryPlay() {
+    var ch = storyChapterById(storySession.chapterId);
+    var idx = storyChapterIndex(ch.id);
+    var html = '<div class="lesson-top">' +
+      '<button class="close-x" data-action="story-close" aria-label="close">✕</button>' +
+      '<div class="progress-track"><div class="progress-fill" style="width:' +
+      storyProgressPct(ch) + '%;background:' + ch.color + '"></div></div>' +
+      '<span class="stat">🕰️ ' + (idx + 1) + '/' + STORY.length + '</span></div>' +
+      '<div class="main"><p class="muted" style="font-weight:700">' +
+      ch.icon + ' ' + esc(t("storyChapter")) + ' ' + (idx + 1) + ': ' +
+      esc(L(ch.title)) + ' · ' + esc(L(ch.year)) + '</p>';
+    if (storySession.phase === "quiz") html += renderStoryQuiz(ch);
+    else if (storySession.phase === "result") html += renderStoryResult(ch, idx);
+    else {
+      var step = storySteps(ch)[storySession.step];
+      if (step.type === "scene") {
+        var scene = ch.scenes[step.i];
+        html += '<div class="story-scene" style="background:linear-gradient(150deg,' +
+          ch.color + ',' + ch.color + '99)">' +
+          '<div class="story-scene-ico">' + scene.icon + '</div>' +
+          '<div class="story-scene-title">' + esc(L(scene.title)) + '</div>' +
+          '<div class="story-scene-count">' +
+          esc(t("storySceneOf").replace("{a}", step.i + 1)
+            .replace("{b}", ch.scenes.length)) + '</div></div>' +
+          '<div class="story-dialogue"><div class="story-tamim">' +
+          tamimCharHtml() + '</div><div class="story-bubble">' +
+          '<div class="story-bubble-name">⚜️ ' + esc(t("storyTamimSays")) +
+          '</div><p>' + esc(L(scene.text)) + '</p></div></div>' +
+          '<div class="voice-toolbar">' +
+          '<button class="voice-btn" data-action="story-read">🔊 ' +
+          esc(t("storyReadScene")) + '</button>' +
+          '<button class="voice-btn voice-stop-btn" data-action="voice-stop" ' +
+          'aria-label="' + esc(t("stopSpeaking")) + '" title="' +
+          esc(t("stopSpeaking")) + '">⏹</button></div>' +
+          (voiceMsg ? '<div class="voice-msg">' + esc(voiceMsg) + '</div>' : '') +
+          '<div style="margin-top:16px"><button class="btn" data-action="story-continue" ' +
+          'style="background:' + ch.color + '">' + esc(t("continueBtn")) +
+          '</button></div>';
+      } else if (step.type === "decision") {
+        var dec = ch.decisions[step.i];
+        html += '<div class="story-decision"><h3>🤔 ' +
+          esc(t("storyDecision")) + '</h3><p class="story-decision-prompt">' +
+          esc(L(dec.prompt)) + '</p><p class="muted">' +
+          esc(t("storyDecisionHint")) + '</p><div class="options">';
+        dec.choices.forEach(function (choice, ci) {
+          var chosen = storySession.decisionChoice === ci;
+          html += '<button class="option' + (chosen ? " correct" : "") +
+            '" data-action="story-choice" data-i="' + ci +
+            '" data-letter="' + optionLetter(ci) + '"' +
+            (storySession.decisionChoice >= 0 ? " disabled" : "") + '>' +
+            esc(L(choice.label)) + '</button>';
+        });
+        html += '</div>';
+        if (storySession.decisionChoice >= 0)
+          html += '<div class="feedback good story-feedback">' +
+            '<div class="headline">⚜️ ' + esc(t("tamimName")) + '</div>' +
+            '<p>' + esc(L(dec.choices[storySession.decisionChoice].feedback)) +
+            '</p><button class="btn" data-action="story-continue" ' +
+            'style="background:' + ch.color + '">' + esc(t("continueBtn")) +
+            '</button></div>';
+        html += '</div>';
+      } else { /* quiz intro */
+        html += '<div class="story-quiz-intro"><div class="story-scene-ico">🧠</div>' +
+          '<h3>' + esc(t("storyQuizTitle")) + '</h3><p>' +
+          esc(t("storyQuizSub")) + '</p><p>' + ch.medallion.icon + ' ' +
+          esc(t("storyMedallion")) + ': <b>' + esc(L(ch.medallion.name)) +
+          '</b> · ' + esc(t("storyReward")) + ': +50 ⭐ +10 💎</p>' +
+          '<button class="btn" data-action="story-quiz-start" ' +
+          'style="background:' + ch.color + '">' + esc(t("storyQuizStart")) +
+          '</button></div>';
+      }
+    }
+    return html + '</div>';
+  }
+  function renderStoryQuiz(ch) {
+    var q = ch.quiz[storySession.quizIdx];
+    var html = '<p class="muted" style="font-weight:700">🧠 ' +
+      esc(t("storyQuizTitle")) + ' — ' +
+      esc(t("questionOf").replace("{a}", storySession.quizIdx + 1)
+        .replace("{b}", ch.quiz.length)) + '</p>' +
+      '<div style="display:flex;gap:10px;align-items:flex-start">' +
+      mascot(64) + '<div class="question" style="flex:1">' +
+      esc(L(q.q)) + '</div></div>' + voiceToolbar("story") +
+      '<div class="options">';
+    q.options[lang()].forEach(function (opt, i) {
+      var cls = "option";
+      if (storySession.checked && i === q.correct) cls += " correct";
+      else if (storySession.checked && i === storySession.selected)
+        cls += " wrong";
+      else if (i === storySession.selected) cls += " selected";
+      html += '<button class="' + cls + '" data-action="story-option" data-i="' +
+        i + '" data-letter="' + optionLetter(i) + '"' +
+        (storySession.checked ? " disabled" : "") + '>' + esc(opt) + '</button>';
+    });
+    html += '</div>';
+    if (!storySession.checked) {
+      html += '<div style="margin-top:20px"><button class="btn" ' +
+        'data-action="story-check"' +
+        (storySession.selected < 0 ? " disabled" : "") + '>' +
+        esc(t("check")) + '</button></div>';
+    } else {
+      var wasCorrect = storySession.selected === q.correct;
+      html += '<div class="feedback ' + (wasCorrect ? "good" : "bad") + '">' +
+        '<div class="headline">' +
+        (wasCorrect ? "✅ " + esc(t("correct")) : "❌ " + esc(t("wrong"))) +
+        '</div>';
+      if (!wasCorrect) {
+        html += '<div class="correct-answer">' + esc(t("correctAnswerIs")) +
+          ' ' + esc(q.options[lang()][q.correct]) + '</div>' +
+          whyCard(L(q.why));
+      }
+      html += '<button class="btn" data-action="story-quiz-continue">' +
+        esc(t("continueBtn")) + '</button></div>';
+    }
+    return html;
+  }
+  /* Quiz finished: pass with 2+ of 3, no hearts lost. First completion
+     grants the medallion +50 XP +10 gems; completing all 6 chapters
+     grants the Guardian title +200 XP, each exactly once. */
+  function finishStoryQuiz() {
+    var ch = storyChapterById(storySession.chapterId);
+    var p = prog(), st = ensureStory(p);
+    var pass = storySession.correct >= 2;
+    var result = { pass: pass, score: storySession.correct,
+      xp: 0, gems: 0, finalXp: 0, first: false };
+    if (pass) {
+      result.first = !st.done[ch.id];
+      st.done[ch.id] = true;
+      if (!st.rewarded[ch.id]) {
+        st.rewarded[ch.id] = true;
+        result.xp = 50; result.gems = 10;
+        addXp(p, 50);
+        p.gems += 10;
+      }
+      if (storyDoneCount(p) >= STORY.length && !st.finalRewarded) {
+        st.finalRewarded = true;
+        result.finalXp = 200;
+        addXp(p, 200);
+      }
+      touchStreak(p);
+      save();
+      sound(result.finalXp ? "complete" : "chest");
+      tamimReact("badge", "happy");
+    } else {
+      sound("pop");
+      tamimSay({ kind: "text", text: t("storyFail") }, "wave", 7000,
+        { speak: false });
+    }
+    storySession.result = result;
+    storySession.phase = "result";
+    render();
+  }
+  function renderStoryResult(ch, idx) {
+    var p = prog(), r = storySession.result;
+    var allDone = storyDoneCount(p) >= STORY.length;
+    var html = '<div class="story-result center">';
+    if (r.pass) {
+      html += '<div class="story-result-medallion">' + ch.medallion.icon +
+        '</div><h2>' + esc(t("storyPass")) + '</h2>' +
+        '<p>' + esc(t("storyMedallion")) + ': <b>' +
+        esc(L(ch.medallion.name)) + '</b></p>' +
+        '<p class="muted">' + esc(t("storyScore")) + ': ' + r.score + '/' +
+        ch.quiz.length + ' · ' + esc(t("storyProgress")) + ' ' +
+        storyDoneCount(p) + '/' + STORY.length + '</p>';
+      if (r.xp || r.gems)
+        html += '<div class="stat-grid story-reward-grid">' +
+          '<div class="stat-box"><div class="v">⭐ +' + r.xp +
+          '</div><div class="l">' + esc(t("storyReward")) + '</div></div>' +
+          '<div class="stat-box"><div class="v">💎 +' + r.gems +
+          '</div><div class="l">' + esc(t("gems")) + '</div></div></div>';
+      else
+        html += '<p class="muted">' + esc(t("storyAlreadyRewarded")) + '</p>';
+      if (allDone && idx === STORY.length - 1)
+        html += '<div class="story-final-banner">🎉🏅<h3>' +
+          esc(t("storyFinalTitle")) + '</h3><p>' +
+          esc(t("storyFinalSub")) + '</p>' +
+          (r.finalXp ? '<p><b>' + esc(t("storyFinalReward")) +
+            ': +200 ⭐</b></p>' : '') + '</div>';
+    } else {
+      html += '<div class="story-result-medallion">💪</div><h2>' +
+        esc(t("storyFail")) + '</h2><p class="muted">' +
+        esc(t("storyScore")) + ': ' + r.score + '/' + ch.quiz.length +
+        '</p><button class="btn" data-action="story-quiz-retry" ' +
+        'style="background:' + ch.color + '">🔁 ' +
+        esc(t("storyRetryQuiz")) + '</button>';
+    }
+    html += '<div class="row-btns story-result-btns">';
+    if (r.pass && idx + 1 < STORY.length)
+      html += '<button class="btn" data-action="story-start" data-id="' +
+        STORY[idx + 1].id + '">🕰️ ' + esc(t("storyNextChapter")) + ': ' +
+        esc(L(STORY[idx + 1].title)) + '</button>';
+    html += '<button class="btn secondary" data-action="story-close">🗺️ ' +
+      esc(t("storyBackTimeline")) + '</button></div></div>';
+    return html;
   }
 
   /* ---------------- promotion path «طريق الترقية» ----------------
@@ -650,6 +991,7 @@
   var toolId = null;     // open camp tool id
   var toolMsg = null;    // status message on a camp tool screen
   var seasonMsg = null;  // status/reward message on the seasons screen
+  var storySession = null; // active «رحلة الكشاف عبر الزمن» chapter session
   /* «تميم الكشاف» floating assistant session state (prefs persist in
      state.tamim; mood/bubble/menu are per-session only). */
   var tamim = { side: "a", facing: "right", mood: "idle", moodUntil: 0,
@@ -689,7 +1031,7 @@
     ];
     var html = '<nav class="bottomnav">';
     var navView = ["anthems", "anthem", "map", "wilaya", "encyclopedia", "enc-entry",
-      "patrol", "certs", "cert", "tools", "tool", "seasons"]
+      "patrol", "certs", "cert", "tools", "tool", "seasons", "story", "story-play"]
       .indexOf(view) !== -1 ? "activities" : view;
     items.forEach(function (it) {
       html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (navView === it[0] ? "active" : "") + '">' +
@@ -760,6 +1102,7 @@
     html += seasonActiveBannerHtml();
     html += dailyCard();
     html += seasonEntryCardHtml();
+    html += storyEntryCardHtml();
     html += promotionCardHtml();
     html += installBannerHtml(false);
     if (p.mistakes.length > 0) {
@@ -1264,7 +1607,7 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + seasonEntryCardHtml() + promotionCardHtml() +
+      '</div>' + seasonEntryCardHtml() + storyEntryCardHtml() + promotionCardHtml() +
       (window.TAMIM_AUTH ? window.TAMIM_AUTH.cardHtml() : "") +
       voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
@@ -3309,6 +3652,10 @@
     if (kind === "wilaya" && mapQuiz && !mapQuiz.done)
       return mapQuiz.questions[mapQuiz.idx] || null;
     if (kind === "activity" && activity) return activity.currentQ || null;
+    if (kind === "story" && storySession && storySession.phase === "quiz") {
+      var ch = storyChapterById(storySession.chapterId);
+      return ch ? ch.quiz[storySession.quizIdx] || null : null;
+    }
     return null;
   }
   function readCurrentQuestion(kind) {
@@ -3350,6 +3697,10 @@
       kind = "activity";
       key = "activity|" + activity.id + "|" + activity.phase + "|" +
         activity.idx;
+    } else if (view === "story-play" && storySession &&
+        storySession.phase === "quiz" && !storySession.checked) {
+      kind = "story";
+      key = "story|" + storySession.chapterId + "|" + storySession.quizIdx;
     }
     if (!kind) return;
     if (!force && voice.autoKey === key) return;
@@ -3728,6 +4079,8 @@
     else if (view === "tools") app.innerHTML = renderTools();
     else if (view === "tool") app.innerHTML = renderTool();
     else if (view === "seasons") app.innerHTML = renderSeasons();
+    else if (view === "story") app.innerHTML = renderStory();
+    else if (view === "story-play") app.innerHTML = renderStoryPlay();
     if (!keepScroll) window.scrollTo(0, 0);
     tamimOnRender(prevView);
     tamim.lastView = view;
@@ -3790,6 +4143,95 @@
         save(); render(true); break;
       }
       case "season-quiz": startSeasonQuiz(el.getAttribute("data-id")); break;
+      case "story-open":
+        stopAnthemAudio(); stopTools(); storySession = null;
+        view = "story"; sound("click"); render(); break;
+      case "story-start":
+        stopSpeech(); startStoryChapter(el.getAttribute("data-id")); break;
+      case "story-close":
+        stopSpeech(); storySession = null;
+        view = "story"; sound("click"); render(); break;
+      case "story-read": {
+        voiceMsg = null;
+        if (storySession && storySession.phase === "story") {
+          var rCh = storyChapterById(storySession.chapterId);
+          var rStep = rCh && storySteps(rCh)[storySession.step];
+          if (rStep && rStep.type === "scene")
+            speakText(L(rCh.scenes[rStep.i].text),
+              { force: true, bubble: false, mood: "think" });
+          else if (rStep && rStep.type === "decision")
+            speakText(L(rCh.decisions[rStep.i].prompt),
+              { force: true, bubble: false, mood: "think" });
+        }
+        if (voiceMsg) render(true); else renderTamim();
+        break;
+      }
+      case "story-choice": {
+        if (!storySession || storySession.phase !== "story" ||
+            storySession.decisionChoice >= 0) break;
+        var dCh = storyChapterById(storySession.chapterId);
+        var dStep = storySteps(dCh)[storySession.step];
+        if (!dStep || dStep.type !== "decision") break;
+        storySession.decisionChoice = Number(el.getAttribute("data-i"));
+        sound("pop"); render(true);
+        speakText(L(dCh.decisions[dStep.i]
+          .choices[storySession.decisionChoice].feedback),
+          { bubble: false, quiet: true });
+        break;
+      }
+      case "story-continue": {
+        if (!storySession || storySession.phase !== "story") break;
+        stopSpeech();
+        storySession.step++;
+        storySession.decisionChoice = -1;
+        sound("click"); render();
+        speakStoryCurrent();
+        break;
+      }
+      case "story-quiz-start":
+        if (!storySession) break;
+        stopSpeech();
+        storySession.phase = "quiz"; storySession.quizIdx = 0;
+        storySession.selected = -1; storySession.checked = false;
+        storySession.correct = 0;
+        sound("click"); render(); break;
+      case "story-quiz-retry":
+        if (!storySession) break;
+        stopSpeech();
+        storySession.phase = "quiz"; storySession.quizIdx = 0;
+        storySession.selected = -1; storySession.checked = false;
+        storySession.correct = 0; storySession.result = null;
+        sound("click"); render(); break;
+      case "story-option":
+        if (storySession && storySession.phase === "quiz" &&
+            !storySession.checked) {
+          storySession.selected = Number(el.getAttribute("data-i"));
+          sound("click"); render(true);
+        }
+        break;
+      case "story-check": {
+        if (!storySession || storySession.phase !== "quiz" ||
+            storySession.checked || storySession.selected < 0) break;
+        stopSpeech();
+        var qCh = storyChapterById(storySession.chapterId);
+        var sQ = qCh.quiz[storySession.quizIdx];
+        storySession.checked = true;
+        if (storySession.selected === sQ.correct) {
+          storySession.correct++;
+          sound("correct"); tamimReact("correct", "happy");
+        } else { sound("wrong"); tamimReact("wrong", "sad"); }
+        render(true); break;
+      }
+      case "story-quiz-continue": {
+        if (!storySession || storySession.phase !== "quiz") break;
+        stopSpeech();
+        var cCh = storyChapterById(storySession.chapterId);
+        storySession.quizIdx++;
+        storySession.selected = -1; storySession.checked = false;
+        if (storySession.quizIdx >= cCh.quiz.length) finishStoryQuiz();
+        else render();
+        break;
+      }
       case "promo-go-next": {
         var nx = SECTIONS[sectionIndex(state.sectionId) + 1];
         if (nx && sectionUnlocked(nx.id)) {

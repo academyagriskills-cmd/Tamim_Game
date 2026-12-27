@@ -1021,3 +1021,55 @@ select.search-input{appearance:none;-webkit-appearance:none}
 .season-badge .ico{font-size:34px}
 .season-badge .name{font-weight:800;margin-top:6px}
 .season-badge .years{color:#64748b;font-size:13px;margin-top:2px}
+
+/* ---- interactive history story «رحلة الكشاف عبر الزمن» ---- */
+.story-banner{background:linear-gradient(135deg,#7c3aed,#b45309)}
+.story-progress-row{padding:0 2px}
+.story-final-banner{background:linear-gradient(135deg,#fef9c3,#fde68a);border:2px solid #f59e0b;
+  border-radius:var(--radius);padding:16px;margin:14px 0;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.story-timeline{position:relative;margin-top:6px}
+.story-timeline::before{content:"";position:absolute;inset-inline-start:27px;top:10px;bottom:10px;
+  width:4px;border-radius:99px;background:repeating-linear-gradient(180deg,#c4b5fd 0 10px,transparent 10px 20px)}
+.story-chapter{position:relative;background:#fff;border:2px solid #e5e7eb;border-radius:var(--radius);
+  padding:0 0 14px;margin:14px 0 14px 0;margin-inline-start:44px;overflow:hidden}
+.story-chapter.locked{opacity:.72}
+.story-chapter.done{box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.story-chapter-head{display:flex;align-items:center;gap:12px;color:#fff;padding:14px 16px}
+.story-chapter-head .ico{font-size:36px;line-height:1}
+.story-chapter-head .txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.story-chapter-head .t{font-weight:800;font-size:18px}
+.story-chapter-head .s{font-size:13px;opacity:.92}
+.story-medallion-chip{font-size:26px;background:rgba(255,255,255,.28);border-radius:999px;
+  width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center}
+.story-desc{padding:10px 16px 0;margin:0;line-height:1.65}
+.story-medallion-line{padding:8px 16px 0;margin:0;font-weight:700}
+.story-chapter .muted{padding:8px 16px 0}
+.story-start-btn{width:calc(100% - 32px);margin:12px 16px 0}
+.story-done-note{margin:8px 0 0}
+.story-scene{border-radius:24px;color:#fff;text-align:center;padding:30px 18px 24px;margin:8px 0 14px;
+  box-shadow:0 6px 0 rgba(0,0,0,.16);position:relative;overflow:hidden}
+.story-scene::after{content:"✨";position:absolute;inset-inline-end:16px;top:12px;font-size:24px;opacity:.85}
+.story-scene-ico{font-size:76px;line-height:1.15;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.story-scene-title{font-size:23px;font-weight:900;margin-top:8px;text-shadow:0 2px 4px rgba(0,0,0,.3)}
+.story-scene-count{font-size:13px;font-weight:700;opacity:.92;margin-top:4px}
+.story-dialogue{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.story-tamim{width:80px;flex:none;text-align:center;padding-top:4px}
+.story-bubble{flex:1;background:#fff;border:2px solid var(--border);border-bottom-width:5px;
+  border-radius:20px;padding:14px 16px;position:relative;line-height:1.75;font-size:16.5px}
+.story-bubble::before{content:"";position:absolute;inset-inline-start:-9px;top:26px;width:14px;height:14px;
+  background:#fff;border-inline-start:2px solid var(--border);border-bottom:2px solid var(--border);
+  transform:rotate(45deg)}
+[dir="rtl"] .story-bubble::before{transform:rotate(-45deg)}
+.story-bubble p{margin:4px 0 0}
+.story-bubble-name{font-weight:900;color:var(--green-dark);font-size:14px}
+.story-decision{background:#fff;border:2px solid #e5e7eb;border-bottom-width:5px;
+  border-radius:var(--radius);padding:16px;margin:8px 0}
+.story-decision-prompt{font-size:18px;font-weight:800;line-height:1.65}
+.story-feedback{margin-top:16px;border-radius:var(--radius)}
+.story-feedback p{line-height:1.7}
+.story-quiz-intro{background:#fff;border:2px solid #e5e7eb;border-bottom-width:5px;
+  border-radius:var(--radius);padding:24px 18px;margin:8px 0;text-align:center;line-height:1.7}
+.story-result{padding:14px 0}
+.story-result-medallion{font-size:88px;line-height:1.2;filter:drop-shadow(0 8px 10px rgba(0,0,0,.22))}
+.story-reward-grid{max-width:340px;margin:14px auto}
+.story-result-btns{flex-direction:column;gap:12px;margin-top:18px}

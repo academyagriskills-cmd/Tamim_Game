@@ -13,7 +13,7 @@ vm.createContext(sandbox);
    "activities-outdoor.js", "activities-safety.js", "activities-hobbies.js",
    "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
    "anthems-data.js", "tamim-data.js", "wilayas-data.js",
-   "encyclopedia-data.js", "club-data.js", "seasons-data.js", "i18n.js"]
+   "encyclopedia-data.js", "club-data.js", "seasons-data.js", "story-data.js", "i18n.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -715,7 +715,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v10")) fail("pwa: sw.js cache name must be tamim-game-v10");
+if (!swSrc.includes("tamim-game-v11")) fail("pwa: sw.js cache name must be tamim-game-v11");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -751,7 +751,7 @@ if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
     if (!appSrc.includes(needle))
       fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
   });
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v10 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v11 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 
@@ -925,6 +925,134 @@ if (!(i18nAll.ar.seasonsTitle || "").includes("المواسم والمناسبا
   fail("seasons: ar seasonsTitle must be «المواسم والمناسبات»");
 console.log("seasons: 8 annual seasons, 5 missions each, quiz pass>=3, " +
   "badge +100XP/+20 gems once per season-year, archive, ar+en ok");
+
+/* ---- interactive history story «رحلة الكشاف عبر الزمن»: 6 chapters ---- */
+const storyChapters = sandbox.window.STORY_CHAPTERS || [];
+if (storyChapters.length !== 6)
+  fail(`story: expected 6 chapters, got ${storyChapters.length}`);
+const STORY_SPEC = [
+  ["beginning-1935", "البداية 1935", "The Beginning 1935"],
+  ["martyr-bouras", "الشهيد محمد بوراس", "The Martyr Mohamed Bouras"],
+  ["revolution", "الكشاف في الثورة", "Scouts in the Revolution"],
+  ["independence-1962", "فجر الاستقلال", "Dawn of Independence"],
+  ["scouting-today", "الكشافة اليوم", "Scouting Today"],
+  ["your-future", "مستقبلك يا كشاف", "Your Future, Scout"]
+];
+if (new Set(storyChapters.map((c) => c.id)).size !== storyChapters.length)
+  fail("story: chapter ids must be unique");
+storyChapters.forEach((ch, ci) => {
+  const spec = STORY_SPEC[ci];
+  if (!spec || ch.id !== spec[0])
+    fail(`story: chapter ${ci} id must be ${spec && spec[0]}, got ${ch.id}`);
+  if (!ch.title || ch.title.ar !== spec[1] || ch.title.en !== spec[2])
+    fail(`story: ${ch.id} title must be «${spec[1]}» / "${spec[2]}"`);
+  ["year", "desc"].forEach((k) => {
+    if (!ch[k] || !String(ch[k].ar || "").trim() || !String(ch[k].en || "").trim())
+      fail(`story: ${ch.id} missing bilingual ${k}`);
+  });
+  if (!ch.icon || !/^#[0-9a-f]{6}$/i.test(ch.color || ""))
+    fail(`story: ${ch.id} missing icon/colour`);
+  if (!ch.medallion || !ch.medallion.icon || !ch.medallion.name ||
+      !ch.medallion.name.ar || !ch.medallion.name.en)
+    fail(`story: ${ch.id} missing bilingual chapter medallion`);
+  if (!Array.isArray(ch.scenes) || ch.scenes.length < 4 || ch.scenes.length > 6)
+    fail(`story: ${ch.id} must have 4-6 scenes, got ${ch.scenes && ch.scenes.length}`);
+  (ch.scenes || []).forEach((scene, si) => {
+    if (!scene.icon) fail(`story: ${ch.id} scene ${si} missing icon`);
+    ["title", "text"].forEach((k) => {
+      if (!scene[k] || !String(scene[k].ar || "").trim() ||
+          !String(scene[k].en || "").trim())
+        fail(`story: ${ch.id} scene ${si} missing bilingual ${k}`);
+    });
+  });
+  if (!Array.isArray(ch.decisions) || ch.decisions.length !== 2)
+    fail(`story: ${ch.id} must have exactly 2 decision points, got ${ch.decisions && ch.decisions.length}`);
+  (ch.decisions || []).forEach((dec, di) => {
+    if (!dec.prompt || !dec.prompt.ar || !dec.prompt.en)
+      fail(`story: ${ch.id} decision ${di} missing bilingual prompt`);
+    if (!Array.isArray(dec.choices) || dec.choices.length !== 2)
+      fail(`story: ${ch.id} decision ${di} must have exactly 2 choices`);
+    (dec.choices || []).forEach((choice, chi) => {
+      ["label", "feedback"].forEach((k) => {
+        if (!choice[k] || !String(choice[k].ar || "").trim() ||
+            !String(choice[k].en || "").trim())
+          fail(`story: ${ch.id} decision ${di} choice ${chi} missing bilingual ${k}`);
+      });
+    });
+  });
+  if (!Array.isArray(ch.quiz) || ch.quiz.length !== 3)
+    fail(`story: ${ch.id} quiz must have exactly 3 questions, got ${ch.quiz && ch.quiz.length}`);
+  (ch.quiz || []).forEach((q, qi) => {
+    const where = `story: ${ch.id} quiz ${qi}`;
+    ["ar", "en"].forEach((lng) => {
+      if (!q.q || !String(q.q[lng] || "").trim()) fail(`${where}: missing ${lng} question`);
+      if (!q.why || !String(q.why[lng] || "").trim()) fail(`${where}: missing ${lng} why`);
+      const opts = q.options && q.options[lng];
+      if (!Array.isArray(opts) || opts.length !== 3)
+        fail(`${where}: ${lng} options must be 3`);
+      else if (new Set(opts.map((o) => String(o).trim())).size !== opts.length)
+        fail(`${where}: duplicate ${lng} options`);
+    });
+    if (typeof q.correct !== "number" || q.correct < 0 || q.correct > 2)
+      fail(`${where}: invalid correct index ${q.correct}`);
+  });
+});
+/* Key facts must be present in the story text (shared spec). */
+const storyTextAr = JSON.stringify(storyChapters);
+[["محمد بوراس", "Mohamed Bouras"], ["الفلاح", "Al-Falah"],
+ ["1935", "1935"], ["27 ماي 1941", "27 May 1941"],
+ ["اليوم الوطني للكشاف", "National Scout Day"],
+ ["1954", "1954"], ["1962", "1962"], ["58 ولاية", "58 wilayas"]
+].forEach(([ar, en]) => {
+  if (!storyTextAr.includes(ar)) fail(`story: missing fact (ar): ${ar}`);
+  if (!storyTextAr.includes(en)) fail(`story: missing fact (en): ${en}`);
+});
+["ensureStory", "storyUnlocked", "storyDoneCount", "storyEntryCardHtml",
+ "renderStory", "renderStoryPlay", "startStoryChapter", "speakStoryCurrent",
+ "finishStoryQuiz", "story-open", "story-start", "story-choice",
+ "story-quiz-start", "story-check", "p.story", "story: { done: {}"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle)) fail(`story: app.js missing ${needle}`);
+  });
+if (!appSrc.includes("storySession.correct >= 2"))
+  fail("story: quiz pass mark must be 2/3");
+if (!appSrc.includes("addXp(p, 50)") || !appSrc.includes("p.gems += 10"))
+  fail("story: chapter reward must be +50 XP +10 gems");
+if (!appSrc.includes("addXp(p, 200)") || !appSrc.includes("finalRewarded"))
+  fail("story: full-journey reward must be +200 XP once (finalRewarded)");
+if (!appSrc.includes("speakText(L(ch.scenes[step.i].text)"))
+  fail("story: Tamim must narrate scene text via speakText");
+/* Entry cards on home (path) and profile. */
+if ((appSrc.match(/storyEntryCardHtml\(\)/g) || []).length < 3)
+  fail("story: entry card must be wired on home and profile");
+if (!indexSrc.includes("js/story-data.js"))
+  fail("story: index.html missing story-data.js script");
+if (!swSrc.includes('"./js/story-data.js"'))
+  fail("story: sw.js ASSETS missing ./js/story-data.js");
+["ar", "en"].forEach((lng) => {
+  ["storyTitle", "storySub", "storyBannerSub", "storyProgress",
+   "storyChapter", "storyLocked", "storyDone", "storyStart", "storyReplay",
+   "storySceneOf", "storyTamimSays", "storyReadScene", "storyDecision",
+   "storyDecisionHint", "storyQuizTitle", "storyQuizSub", "storyQuizStart",
+   "storyPass", "storyFail", "storyRetryQuiz", "storyMedallion",
+   "storyReward", "storyAlreadyRewarded", "storyNextChapter",
+   "storyBackTimeline", "storyFinalTitle", "storyFinalSub",
+   "storyFinalReward", "storyScore"].forEach((key) => {
+    if (!String((i18nAll[lng] || {})[key] || "").trim())
+      fail(`story: i18n ${lng} missing ${key}`);
+  });
+});
+if (!(i18nAll.ar.storyTitle || "").includes("رحلة الكشاف عبر الزمن"))
+  fail("story: ar storyTitle must be «رحلة الكشاف عبر الزمن»");
+if (!(i18nAll.en.storyTitle || "").includes("A Scout Through Time"))
+  fail("story: en storyTitle must be 'A Scout Through Time'");
+if (!(i18nAll.ar.storyFinalTitle || "").includes("حارس الذاكرة الكشفية"))
+  fail("story: ar storyFinalTitle must be «حارس الذاكرة الكشفية»");
+if (!(i18nAll.en.storyFinalTitle || "").includes("Guardian of Scout Memory"))
+  fail("story: en storyFinalTitle must be 'Guardian of Scout Memory'");
+console.log("story: 6 chapters, 5 scenes + 2 decisions (2 choices) + " +
+  "3-question quiz (pass>=2) each, medallion +50XP/+10 gems first " +
+  "completion, Guardian title +200XP once, ar+en ok");
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 
