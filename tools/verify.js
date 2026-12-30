@@ -14,7 +14,7 @@ vm.createContext(sandbox);
    "activities-arts.js", "activities-earth.js", "activities-pros.js", "league.js",
    "anthems-data.js", "tamim-data.js", "wilayas-data.js",
    "encyclopedia-data.js", "club-data.js", "seasons-data.js", "story-data.js",
-   "promise-data.js", "i18n.js"]
+   "promise-data.js", "leader-data.js", "i18n.js"]
   .forEach((f) => {
     const code = fs.readFileSync(path.join(root, "js", f), "utf8");
     vm.runInContext(code, sandbox, { filename: f });
@@ -716,7 +716,7 @@ const svgIcon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
 if (!svgIcon.includes("<svg") || !svgIcon.includes("#16a34a") || !svgIcon.includes("#dc2626"))
   fail("pwa: icon.svg must be an SVG tent in Algerian green/red");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (!swSrc.includes("tamim-game-v12")) fail("pwa: sw.js cache name must be tamim-game-v12");
+if (!swSrc.includes("tamim-game-v13")) fail("pwa: sw.js cache name must be tamim-game-v13");
 ["skipWaiting", "clients.claim"].forEach((needle) => {
   if (!swSrc.includes(needle)) fail(`pwa: sw.js missing ${needle} (update flow)`);
 });
@@ -752,7 +752,7 @@ if (!readmeSrc.includes("https://academyagriskills-cmd.github.io/Tamim_Game/"))
     if (!appSrc.includes(needle))
       fail(`redesign: app.js missing ${needle} (draggable Tamim / letter chips)`);
   });
-console.log(`pwa: manifest valid, icons svg, sw tamim-game-v12 covers ` +
+console.log(`pwa: manifest valid, icons svg, sw tamim-game-v13 covers ` +
   `${jsOnDisk.length} js files, install prompt ar+en ok`);
 
 
@@ -1176,6 +1176,78 @@ if (!(i18nAll.ar.promiseCeremonyBtn || "").includes("أؤدي الوعد"))
 console.log("promise: cubs (5 law points) + scouts (10 law points), exact " +
   "promise/law texts, mottoes, memorize mode, 5-question quiz (pass>=4) " +
   "each, ceremony with stored date, Keeper badge +50XP once per tab, ar+en ok");
+
+
+/* ---- leader mode + real-world missions «وضع القائد» ---- */
+const realMissions = sandbox.window.REAL_MISSIONS || [];
+const MISSION_IDS = ["tree", "neighbor", "clean", "knot", "visit", "water",
+  "story", "exercise", "home", "recycle", "anthem", "secret"];
+if (realMissions.length !== 12)
+  fail(`leader: catalog must have 12 missions, got ${realMissions.length}`);
+MISSION_IDS.forEach((id, i) => {
+  const m = realMissions[i];
+  if (!m || m.id !== id) { fail(`leader: mission ${i} must be ${id}`); return; }
+  if (!m.icon) fail(`leader: ${id} missing icon`);
+  ["title", "desc"].forEach((k) => {
+    if (!m[k] || !String(m[k].ar || "").trim() || !String(m[k].en || "").trim())
+      fail(`leader: ${id} missing bilingual ${k}`);
+  });
+});
+if (new Set(realMissions.map((m) => m.id)).size !== realMissions.length)
+  fail("leader: duplicate mission ids");
+["ensureLeader", "weeklyRealMissions", "leaderBadgeTier",
+ "leaderEntryCardHtml", "renderLeader", "renderLeaderScout",
+ "renderLeaderBoard", "leaderAssignmentText", "leader-open", "leader-tab",
+ "leader-done", "leader-custom-add", "leader-pick", "leader-copy",
+ "leader-share", "p.leader", "LEADER_BADGE_TIERS = [5, 15, 30]"]
+  .forEach((needle) => {
+    if (!appSrc.includes(needle)) fail(`leader: app.js missing ${needle}`);
+  });
+if (!appSrc.includes("addXp(p, 30); p.gems += 5"))
+  fail("leader: mission reward must be +30 XP +5 gems");
+if (!appSrc.includes("if (ldState.done[ldWk][ldKey]) break;"))
+  fail("leader: mission reward must be once per week");
+if (!appSrc.includes("lpState.picks[lpWk].length < 3"))
+  fail("leader: leader picks must cap at 3 missions");
+if (!appSrc.includes("realPatrolInfo(p)") ||
+    !appSrc.includes("leaderGuestNote"))
+  fail("leader: board must use real patrol members + guest/offline note");
+if ((appSrc.match(/leaderEntryCardHtml\(\)/g) || []).length < 3)
+  fail("leader: entry card must be wired on home and profile");
+if (!indexSrc.includes("js/leader-data.js"))
+  fail("leader: index.html missing leader-data.js script");
+if (!swSrc.includes('"./js/leader-data.js"'))
+  fail("leader: sw.js ASSETS missing ./js/leader-data.js");
+if (!authSrc.includes("rows: rows") || !authSrc.includes('bridge.view() === "leader"'))
+  fail("leader: auth.js must expose real member rows and rerender leader view");
+["ar", "en"].forEach((lng) => {
+  ["leaderTitle", "leaderMissionsTitle", "leaderBannerSub", "leaderSub",
+   "leaderScoutTab", "leaderLeaderTab", "leaderSafety", "leaderHonest",
+   "leaderWeekMissions", "leaderReward", "leaderDone", "leaderMarkDone",
+   "leaderNotePh", "leaderDoneMsg", "leaderCustomTitle", "leaderCustomSub",
+   "leaderCustomPh", "leaderCustomAdd", "leaderTotal", "leaderBadge",
+   "leaderBadgeNext", "leaderBadgeMax", "leaderTroop", "leaderTroopCode",
+   "leaderNoTroop", "leaderGoPatrol", "leaderMembers", "leaderMembersReal",
+   "leaderGuestNote", "leaderLoading", "leaderNoMembers", "leaderWeeklyXp",
+   "leaderTotalXp", "leaderSummary", "leaderPickTitle", "leaderPickSub",
+   "leaderCustomAssignPh", "leaderDeadline", "leaderAssignTitle",
+   "leaderCopy", "leaderShare", "leaderCopied", "leaderCopyFail",
+   "leaderAssignHead", "leaderAssignJoin", "leaderAssignDeadline"]
+    .forEach((key) => {
+      if (!String((i18nAll[lng] || {})[key] || "").trim())
+        fail(`leader: i18n ${lng} missing ${key}`);
+    });
+});
+if (!(i18nAll.ar.leaderTitle || "").includes("وضع القائد"))
+  fail("leader: ar leaderTitle must be «وضع القائد»");
+if (!(i18nAll.ar.leaderMissionsTitle || "").includes("مهام العالم الحقيقي"))
+  fail("leader: ar missions title must be «مهام العالم الحقيقي»");
+if (!(i18nAll.en.leaderTitle || "").includes("Leader Mode"))
+  fail("leader: en leaderTitle must be 'Leader Mode'");
+console.log("leader: 12 real-world missions ar+en, weekly rotation of 3, " +
+  "self-confirmed +30XP/+5gems once/week, badge tiers 5/15/30, leader " +
+  "board with real troop members (guest/offline note), pick up to 3 + " +
+  "copy/share assignment text, safety + honest-limits notes ok");
 
 console.log(`TOTAL: ${totalAr} Arabic + ${totalEn} English questions`);
 

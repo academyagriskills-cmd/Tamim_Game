@@ -23,6 +23,7 @@
   var SEASONS = window.SEASONS || [];
   var STORY = window.STORY_CHAPTERS || [];
   var PROMISE_LAW = window.PROMISE_LAW || {};
+  var REAL_MISSIONS = window.REAL_MISSIONS || [];
 
   /* ---------------- state ---------------- */
   function defaultProg() {
@@ -39,7 +40,9 @@
       scoutName: "", joinedAt: null,
       pack: { checked: {}, custom: [] }, weekStats: null, seasons: {},
       story: { done: {}, rewarded: {}, finalRewarded: false },
-      promiseLaw: {}
+      promiseLaw: {},
+      leader: { isLeader: false, picks: {}, assignCustom: {},
+        deadline: {}, custom: {}, done: {}, total: 0 }
     };
   }
   function loadState() {
@@ -77,6 +80,7 @@
     });
     ensureStory(p);
     ensurePromiseLaw(p);
+    ensureLeader(p);
     ensureLeague(p);
     ensureClub(p);
     regenHearts(p);
@@ -878,6 +882,250 @@
     return html + '</div>';
   }
 
+  /* ---------------- leader mode + real-world missions -------------
+     «وضع القائد» + «مهام العالم الحقيقي» (js/leader-data.js, 12
+     missions ar/en). The existing patrol code IS the troop code.
+     Leader board: troop summary + (signed in + online) the real
+     registered scouts sharing that code from Firestore users —
+     guests/offline get a clear note, simulated rivals are never
+     presented as members. The leader picks up to 3 weekly missions
+     from the catalog or writes a custom one, then copies/shares an
+     assignment text (troop code + missions + deadline) to send to
+     the scouts — there is no remote leader approval and no photos.
+     Scout view: 3 catalog missions rotating by week + a custom
+     mission entered from the leader, self-confirmed with an
+     optional note, +30 XP +5 gems per mission once a week, streak
+     credit, badge tiers at 5/15/30. State in p.leader so account
+     sync carries it; old saves gain the default shape. */
+  var LEADER_BADGE_TIERS = [5, 15, 30];
+  function ensureLeader(p) {
+    if (!p.leader || typeof p.leader !== "object")
+      p.leader = { isLeader: false, picks: {}, assignCustom: {},
+        deadline: {}, custom: {}, done: {}, total: 0 };
+    var ld = p.leader;
+    ["picks", "assignCustom", "deadline", "custom", "done"].forEach(function (k) {
+      if (!ld[k] || typeof ld[k] !== "object") ld[k] = {};
+    });
+    if (typeof ld.isLeader !== "boolean") ld.isLeader = false;
+    if (typeof ld.total !== "number" || ld.total < 0) ld.total = 0;
+    return ld;
+  }
+  function leaderWeekKey() { return window.LEAGUE.weekKeyFor(new Date()); }
+  function realMissionById(id) {
+    for (var i = 0; i < REAL_MISSIONS.length; i++)
+      if (REAL_MISSIONS[i].id === id) return REAL_MISSIONS[i];
+    return null;
+  }
+  /* 3 catalog missions rotating by week (seeded, same for everyone). */
+  function weeklyRealMissions(weekKey) {
+    var pool = REAL_MISSIONS.slice();
+    var rand = window.LEAGUE.seededRandom(
+      window.LEAGUE.hashSeed("real-missions|" + weekKey));
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    return pool.slice(0, 3);
+  }
+  function leaderBadgeTier(total) {
+    var tier = 0;
+    LEADER_BADGE_TIERS.forEach(function (n, i) { if (total >= n) tier = i + 1; });
+    return tier;
+  }
+  function leaderEntryCardHtml() {
+    if (!REAL_MISSIONS.length) return "";
+    var p = prog(), ld = ensureLeader(p);
+    var tier = leaderBadgeTier(ld.total);
+    return '<button class="anthems-banner leader-banner" data-action="leader-open">' +
+      '<span class="ico">🌍</span><span class="txt"><b>' +
+      esc(t("leaderMissionsTitle")) + ' · ' + esc(t("leaderTitle")) + '</b><small>' +
+      esc(t("leaderBannerSub")) + ' · 🌟 ' + ld.total +
+      (tier ? ' · 🏅 ' + esc(tierName(tier)) : '') +
+      '</small></span><span class="go">›</span></button>';
+  }
+  function leaderUiState() {
+    if (!leaderUi) leaderUi = { tab: "scout", msg: null };
+    return leaderUi;
+  }
+  function leaderDoneRec(p, weekKey, missionKey) {
+    var ld = ensureLeader(p);
+    return (ld.done[weekKey] || {})[missionKey] || null;
+  }
+  function leaderMissionCardHtml(p, weekKey, key, icon, title, desc) {
+    var rec = leaderDoneRec(p, weekKey, key);
+    var html = '<div class="card leader-mission' + (rec ? " done" : "") + '">' +
+      '<div class="leader-mission-head"><span class="ico">' + icon + '</span>' +
+      '<span class="txt"><b>' + esc(title) + '</b>' +
+      (desc ? '<small>' + esc(desc) + '</small>' : '') + '</span>' +
+      (rec ? '<span class="leader-done-chip">' + esc(t("leaderDone")) + '</span>' : '') +
+      '</div>';
+    if (rec) {
+      if (rec.note) html += '<p class="muted">📝 ' + esc(rec.note) + '</p>';
+    } else {
+      html += '<input class="search-input" id="leader-note-' + esc(key) +
+        '" type="text" maxlength="120" placeholder="' + esc(t("leaderNotePh")) + '">' +
+        '<button class="btn small" data-action="leader-done" data-id="' + esc(key) +
+        '">✅ ' + esc(t("leaderMarkDone")) + ' · +30 ⭐ +5 💎</button>';
+    }
+    return html + '</div>';
+  }
+  function renderLeaderScout(p) {
+    var ld = ensureLeader(p), wk = leaderWeekKey();
+    var tier = leaderBadgeTier(ld.total);
+    var next = LEADER_BADGE_TIERS[tier];
+    var html = '<div class="card leader-badge-card"><div class="leader-mission-head">' +
+      '<span class="ico">🏅</span><span class="txt"><b>' + esc(t("leaderBadge")) +
+      (tier ? ' · ' + esc(tierName(tier)) : '') + '</b><small>🌟 ' + ld.total + ' ' +
+      esc(t("leaderTotal")) + ' · ' +
+      esc(next ? t("leaderBadgeNext").replace("{n}", String(next))
+               : t("leaderBadgeMax")) +
+      '</small></span></div><div class="leader-tier-row">' +
+      LEADER_BADGE_TIERS.map(function (n, i) {
+        return '<span class="leader-tier' + (ld.total >= n ? " earned" : "") + '">' +
+          (ld.total >= n ? "🏅" : "🔒") + ' ' + n + '</span>';
+      }).join("") + '</div></div>';
+    html += '<h3>🌍 ' + esc(t("leaderWeekMissions")) + '</h3>' +
+      '<p class="muted">' + esc(t("leaderReward")) + '</p>';
+    weeklyRealMissions(wk).forEach(function (m) {
+      html += leaderMissionCardHtml(p, wk, m.id, m.icon, L(m.title), L(m.desc));
+    });
+    html += '<div class="card"><h3>✉️ ' + esc(t("leaderCustomTitle")) + '</h3>' +
+      '<p class="muted">' + esc(t("leaderCustomSub")) + '</p>';
+    if (ld.custom[wk])
+      html += leaderMissionCardHtml(p, wk, "custom", "✉️", ld.custom[wk], "");
+    html += '<input class="search-input" id="leader-custom" type="text" maxlength="140" ' +
+      'placeholder="' + esc(t("leaderCustomPh")) + '">' +
+      '<button class="btn secondary small" data-action="leader-custom-add">➕ ' +
+      esc(t("leaderCustomAdd")) + '</button></div>';
+    return html;
+  }
+  function leaderSectionLabel(id) {
+    for (var i = 0; i < SECTIONS.length; i++)
+      if (SECTIONS[i].id === id) return L(SECTIONS[i].name);
+    return String(id || "");
+  }
+  function leaderWilayaLabel(w) {
+    for (var i = 0; i < WILAYAS.length; i++)
+      if (String(WILAYAS[i].n) === String(w))
+        return WILAYAS[i].n + " · " + L(WILAYAS[i].name);
+    return String(w || "");
+  }
+  function leaderAssignmentText(p) {
+    var ld = ensureLeader(p), wk = leaderWeekKey();
+    var picks = (ld.picks[wk] || []).map(realMissionById).filter(Boolean);
+    var lines = ["⚜️ " + t("leaderAssignHead") + " ⚜️"];
+    if (p.patrol) lines.push(t("leaderTroop") + ": " + p.patrol.emblem + " " + p.patrol.name);
+    lines.push("");
+    picks.forEach(function (m, i) {
+      lines.push((i + 1) + ". " + m.icon + " " + L(m.title) + " — " + L(m.desc));
+    });
+    if (ld.assignCustom[wk])
+      lines.push((picks.length + 1) + ". ✉️ " + ld.assignCustom[wk]);
+    lines.push("");
+    if (ld.deadline[wk])
+      lines.push("📅 " + t("leaderAssignDeadline") + ": " + ld.deadline[wk]);
+    if (p.patrol) {
+      lines.push("🔑 " + t("leaderTroopCode") + ": " + patrolCodeFor(p.patrol));
+      lines.push(t("leaderAssignJoin"));
+    }
+    lines.push("⚠️ " + t("leaderSafety"));
+    return lines.join("\n");
+  }
+  function renderLeaderBoard(p) {
+    var ld = ensureLeader(p), wk = leaderWeekKey();
+    var html = '<h3>👑 ' + esc(t("leaderSummary")) + '</h3>';
+    if (!p.patrol) {
+      html += '<div class="card"><p>' + esc(t("leaderNoTroop")) + '</p>' +
+        '<button class="btn small" data-action="patrol-open">🏆 ' +
+        esc(t("leaderGoPatrol")) + '</button></div>';
+    } else {
+      var code = patrolCodeFor(p.patrol);
+      var signedIn = !!(window.TAMIM_AUTH && window.TAMIM_AUTH.isSignedIn());
+      var online = typeof navigator === "undefined" || navigator.onLine !== false;
+      var real = signedIn && online ? realPatrolInfo(p) : null;
+      html += '<div class="card"><div class="leader-mission-head">' +
+        '<span class="ico">' + esc(p.patrol.emblem) + '</span><span class="txt"><b>' +
+        esc(p.patrol.name) + '</b><small>' + esc(t("leaderTroopCode")) + ': ' +
+        esc(code) + '</small></span></div>' +
+        '<div class="stat-grid leader-stats">' +
+        '<div class="stat-box"><div class="v">👥 ' +
+        (real ? real.members : "—") + '</div><div class="l">' +
+        esc(t("leaderMembers")) + '</div></div>' +
+        '<div class="stat-box"><div class="v">🏆 ' +
+        (real ? real.totalWeeklyXp : (p.weeklyXp || 0)) + '</div><div class="l">' +
+        esc(t("leaderWeeklyXp")) + '</div></div></div>';
+      if (!signedIn || !online) {
+        html += '<p class="muted">ℹ️ ' + esc(t("leaderGuestNote")) + '</p>';
+      } else if (!real) {
+        html += '<p class="muted">⏳ ' + esc(t("leaderLoading")) + '</p>';
+      } else if (!real.rows || !real.rows.length) {
+        html += '<p class="muted">' + esc(t("leaderNoMembers")) + '</p>';
+      } else {
+        html += '<p class="muted">✅ ' + esc(t("leaderMembersReal")) + '</p>' +
+          '<div class="leader-members">' + real.rows.map(function (r) {
+            return '<div class="leader-member"><span class="txt"><b>' +
+              esc(r.name) + (r.me ? " ⭐" : "") + '</b><small>' +
+              esc(leaderSectionLabel(r.section)) +
+              (r.wilaya ? ' · ' + esc(leaderWilayaLabel(r.wilaya)) : '') +
+              '</small></span><span class="leader-member-xp">🏆 ' + r.weeklyXp +
+              '<small>' + esc(t("leaderWeeklyXp")) + ' · ⭐ ' + r.totalXp + ' ' +
+              esc(t("leaderTotalXp")) + '</small></span></div>';
+          }).join("") + '</div>';
+      }
+      html += '</div>';
+    }
+    /* Pick up to 3 weekly missions (catalog or custom) + share text. */
+    var picks = ld.picks[wk] || [];
+    html += '<div class="card"><h3>🎯 ' + esc(t("leaderPickTitle")) + '</h3>' +
+      '<p class="muted">' + esc(t("leaderPickSub")) + ' (' + picks.length + '/3)</p>' +
+      '<div class="leader-pick-grid">' + REAL_MISSIONS.map(function (m) {
+        var on = picks.indexOf(m.id) !== -1;
+        return '<button class="leader-pick' + (on ? " active" : "") +
+          '" data-action="leader-pick" data-id="' + m.id + '">' + m.icon + ' ' +
+          esc(L(m.title)) + (on ? ' ✓' : '') + '</button>';
+      }).join("") + '</div>' +
+      '<input class="search-input" id="leader-assign-custom" type="text" maxlength="140" ' +
+      'placeholder="' + esc(t("leaderCustomAssignPh")) + '" value="' +
+      esc(ld.assignCustom[wk] || "") + '">' +
+      '<label class="field-label">' + esc(t("leaderDeadline")) + '</label>' +
+      '<input class="search-input" id="leader-deadline" type="date" value="' +
+      esc(ld.deadline[wk] || "") + '">' +
+      '<button class="btn secondary small" data-action="leader-assign-save">💾 ' +
+      esc(t("leaderAssignTitle")) + '</button>' +
+      '<label class="field-label">' + esc(t("leaderAssignTitle")) + '</label>' +
+      '<textarea class="search-input leader-assign-text" id="leader-assign-text" ' +
+      'rows="9" readonly>' + esc(leaderAssignmentText(p)) + '</textarea>' +
+      '<div class="row-btns">' +
+      '<button class="btn small" data-action="leader-copy">📋 ' + esc(t("leaderCopy")) + '</button>' +
+      '<button class="btn secondary small" data-action="leader-share">📤 ' +
+      esc(t("leaderShare")) + '</button></div></div>';
+    return html;
+  }
+  function renderLeader() {
+    var ui = leaderUiState();
+    var p = ensureClub(prog());
+    var html = topbar() + '<div class="main">' +
+      '<h2 class="center">🌍 ' + esc(t("leaderMissionsTitle")) + '</h2>' +
+      '<p class="muted center">' + esc(t("leaderSub")) + '</p>' +
+      '<p class="leader-safety">⚠️ ' + esc(t("leaderSafety")) + '</p>' +
+      '<p class="muted center">ℹ️ ' + esc(t("leaderHonest")) + '</p>';
+    if (ui.msg) html += '<div class="anthem-msg">' + esc(ui.msg) + '</div>';
+    html += '<div class="promise-tabs">' +
+      '<button class="promise-tab' + (ui.tab === "scout" ? " active" : "") +
+      '" data-action="leader-tab" data-id="scout">🌍 ' + esc(t("leaderScoutTab")) + '</button>' +
+      '<button class="promise-tab' + (ui.tab === "leader" ? " active" : "") +
+      '" data-action="leader-tab" data-id="leader">👑 ' + esc(t("leaderTitle")) + '</button></div>';
+    html += ui.tab === "leader" ? renderLeaderBoard(p) : renderLeaderScout(p);
+    return html + '</div>' + bottomNav();
+  }
+  function leaderSaveAssignInputs(p) {
+    var ld = ensureLeader(p), wk = leaderWeekKey();
+    var customEl = document.getElementById("leader-assign-custom");
+    var deadlineEl = document.getElementById("leader-deadline");
+    if (customEl) ld.assignCustom[wk] = customEl.value.trim().slice(0, 140);
+    if (deadlineEl) ld.deadline[wk] = deadlineEl.value || "";
+  }
+
   /* ---------------- promotion path «طريق الترقية» ----------------
      Ladder cubs→scouts→advanced→rovers→leaders. A scout starts in the
      section they first choose; sections above the highest unlocked one
@@ -1266,6 +1514,7 @@
   var seasonMsg = null;  // status/reward message on the seasons screen
   var storySession = null; // active «رحلة الكشاف عبر الزمن» chapter session
   var promiseUi = null; // «الوعد والقانون» tab/memorize/quiz/ceremony state
+  var leaderUi = null; // «وضع القائد» scout/leader tab + message
   /* «تميم الكشاف» floating assistant session state (prefs persist in
      state.tamim; mood/bubble/menu are per-session only). */
   var tamim = { side: "a", facing: "right", mood: "idle", moodUntil: 0,
@@ -1305,7 +1554,7 @@
     ];
     var html = '<nav class="bottomnav">';
     var navView = ["anthems", "anthem", "map", "wilaya", "encyclopedia", "enc-entry",
-      "patrol", "certs", "cert", "tools", "tool", "seasons", "story", "story-play", "promise"]
+      "patrol", "certs", "cert", "tools", "tool", "seasons", "story", "story-play", "promise", "leader"]
       .indexOf(view) !== -1 ? "activities" : view;
     items.forEach(function (it) {
       html += '<button data-action="nav" data-view="' + it[0] + '" class="' + (navView === it[0] ? "active" : "") + '">' +
@@ -1378,6 +1627,7 @@
     html += seasonEntryCardHtml();
     html += storyEntryCardHtml();
     html += promiseEntryCardHtml();
+    html += leaderEntryCardHtml();
     html += promotionCardHtml();
     html += installBannerHtml(false);
     if (p.mistakes.length > 0) {
@@ -1882,7 +2132,7 @@
       '<div class="stat-box"><div class="v">📝 ' + p.mistakes.length + '</div><div class="l">' + esc(t("mistakesWaiting")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🏆 ' + (p.weeklyXp || 0) + '</div><div class="l">' + esc(t("weeklyXp")) + '</div></div>' +
       '<div class="stat-box"><div class="v">🌅 ' + (p.dailyCount || 0) + '</div><div class="l">' + esc(t("dailyChallenge")) + '</div></div>' +
-      '</div>' + seasonEntryCardHtml() + storyEntryCardHtml() + promiseEntryCardHtml() + promotionCardHtml() +
+      '</div>' + seasonEntryCardHtml() + storyEntryCardHtml() + promiseEntryCardHtml() + leaderEntryCardHtml() + promotionCardHtml() +
       (window.TAMIM_AUTH ? window.TAMIM_AUTH.cardHtml() : "") +
       voiceSettingsHtml() + aboutCardHtml() + installBannerHtml(true) + '<div class="row-btns">' +
       '<button class="btn" data-action="hearts-review">❤️ ' + esc(t("reviewMistakes")) + '</button>' +
@@ -4357,6 +4607,7 @@
     else if (view === "story") app.innerHTML = renderStory();
     else if (view === "story-play") app.innerHTML = renderStoryPlay();
     else if (view === "promise") app.innerHTML = renderPromise();
+    else if (view === "leader") app.innerHTML = renderLeader();
     if (!keepScroll) window.scrollTo(0, 0);
     tamimOnRender(prevView);
     tamim.lastView = view;
@@ -4627,6 +4878,90 @@
         var bUi = promiseUiState();
         bUi.phase = "learn"; bUi.result = null; bUi.badgeJustEarned = false;
         sound("click"); render(); break;
+      }
+      case "leader-open":
+        stopAnthemAudio(); stopTools();
+        leaderUi = null; leaderUiState();
+        view = "leader"; sound("click"); render(); break;
+      case "leader-tab": {
+        var ltUi = leaderUiState();
+        ltUi.tab = el.getAttribute("data-id") === "leader" ? "leader" : "scout";
+        ltUi.msg = null;
+        if (p) { ensureLeader(p).isLeader = ltUi.tab === "leader"; save(); }
+        sound("click"); render(); break;
+      }
+      case "leader-done": {
+        if (!p) break;
+        var ldWk = leaderWeekKey(), ldKey = el.getAttribute("data-id");
+        var ldState = ensureLeader(p);
+        if (!ldState.done[ldWk]) ldState.done[ldWk] = {};
+        if (ldState.done[ldWk][ldKey]) break; // once per week
+        var noteEl = document.getElementById("leader-note-" + ldKey);
+        ldState.done[ldWk][ldKey] = {
+          note: noteEl ? noteEl.value.trim().slice(0, 120) : "",
+          date: new Date().toISOString().slice(0, 10) };
+        ldState.total += 1;
+        addXp(p, 30); p.gems += 5;
+        touchStreak(p); save();
+        leaderUiState().msg = t("leaderDoneMsg");
+        sound("complete"); tamimReact("badge", "happy");
+        render(true); break;
+      }
+      case "leader-custom-add": {
+        if (!p) break;
+        var lcEl = document.getElementById("leader-custom");
+        var lcText = lcEl ? lcEl.value.trim().slice(0, 140) : "";
+        if (!lcText) break;
+        ensureLeader(p).custom[leaderWeekKey()] = lcText;
+        save(); sound("click"); render(true); break;
+      }
+      case "leader-pick": {
+        if (!p) break;
+        leaderSaveAssignInputs(p);
+        var lpWk = leaderWeekKey(), lpId = el.getAttribute("data-id");
+        var lpState = ensureLeader(p);
+        if (!Array.isArray(lpState.picks[lpWk])) lpState.picks[lpWk] = [];
+        var lpIdx = lpState.picks[lpWk].indexOf(lpId);
+        if (lpIdx !== -1) lpState.picks[lpWk].splice(lpIdx, 1);
+        else if (lpState.picks[lpWk].length < 3) lpState.picks[lpWk].push(lpId);
+        save(); sound("click"); render(true); break;
+      }
+      case "leader-assign-save":
+        if (p) { leaderSaveAssignInputs(p); save(); }
+        sound("click"); render(true); break;
+      case "leader-copy": {
+        if (p) { leaderSaveAssignInputs(p); save(); }
+        var copyText = p ? leaderAssignmentText(p) : "";
+        var copyDone = function (ok) {
+          leaderUiState().msg = t(ok ? "leaderCopied" : "leaderCopyFail");
+          render(true);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(copyText).then(
+            function () { copyDone(true); },
+            function () { copyDone(false); });
+        } else {
+          var ta = document.getElementById("leader-assign-text");
+          var okCopy = false;
+          if (ta) { ta.select(); try { okCopy = document.execCommand("copy"); } catch (e) { okCopy = false; } }
+          copyDone(okCopy);
+        }
+        break;
+      }
+      case "leader-share": {
+        if (p) { leaderSaveAssignInputs(p); save(); }
+        var shareText = p ? leaderAssignmentText(p) : "";
+        if (navigator.share) {
+          navigator.share({ title: t("leaderAssignHead"), text: shareText })
+            .catch(function () { /* user cancelled */ });
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareText).then(function () {
+            leaderUiState().msg = t("leaderCopied"); render(true);
+          }, function () {
+            leaderUiState().msg = t("leaderCopyFail"); render(true);
+          });
+        }
+        break;
       }
       case "promo-go-next": {
         var nx = SECTIONS[sectionIndex(state.sectionId) + 1];

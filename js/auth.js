@@ -493,16 +493,27 @@
     patrolFetching = true;
     fbDb.collection("users").where("patrolCode", "==", code).get()
       .then(function (snap) {
-        var wk = weekKeyNow(), total = 0, names = [];
+        var wk = weekKeyNow(), total = 0, names = [], rows = [];
         snap.forEach(function (doc) {
           var d = doc.data() || {};
           names.push(d.name || "⚜️");
           if (d.weekKey === wk) total += d.weeklyXp || 0;
+          /* Leader Mode: real registered members sharing the troop
+             (patrol) code — name/section/wilaya/weekly+total XP. */
+          rows.push({ uid: doc.id, name: d.name || "⚜️",
+            section: d.section || "", wilaya: d.wilaya || "",
+            weeklyXp: d.weekKey === wk ? (d.weeklyXp || 0) : 0,
+            totalXp: d.totalXp || 0, me: doc.id === user.uid });
+        });
+        rows.sort(function (a, b) {
+          return b.weeklyXp - a.weeklyXp || b.totalXp - a.totalXp;
         });
         patrolCache = { at: Date.now(), code: code,
-          members: names.length, totalWeeklyXp: total, names: names };
+          members: names.length, totalWeeklyXp: total, names: names,
+          rows: rows };
         patrolFetching = false;
-        if (bridge.view && bridge.view() === "patrol") rerender();
+        if (bridge.view && (bridge.view() === "patrol" ||
+            bridge.view() === "leader")) rerender();
       })
       .catch(function () { patrolFetching = false; });
   }
